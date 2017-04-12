@@ -3,7 +3,7 @@ Contributors: domainsupport
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.0.1
 Tested up to: 4.7.3
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 
 This plugin completely blocks access to wp-login.php and creates a new secret login URL
 
@@ -34,6 +34,12 @@ When upgrading Wordpress core, make sure you deactivate this plugin first.
 
 == Changelog ==
 
+= 1.1.4 =
+* Blocking admin-ajax.php now allows commands when inniated from /wp-admin/.
+* Blank user or site owner emails won't break saving settings.
+* Duplicate emails are not sent now when site owner and user email addresses are the same.
+* Options to block admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt are disabled until wp-login.php block is activated.
+
 = 1.1.3 =
 * Plugin now emails all Administrators and the email set in General Settings with the new login URL.
 
@@ -53,6 +59,9 @@ When upgrading Wordpress core, make sure you deactivate this plugin first.
 * First, beta version of the plugin.
 
 == Upgrade Notice ==
+
+= 1.1.4 =
+* Bug fixes and blocking admin-ajax.php now allows commands from Wordpress core.
 
 = 1.1.3 =
 Administrators and site owners now receive and email when the login address changes.

@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Block wp-login
-Version: 1.1.3
+Version: 1.1.4
 Plugin URI: http://webd.co.uk/block-wp-login/
 Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
 Author: webd.co.uk
@@ -70,7 +70,7 @@ if (!class_exists('bwpl_class')) {
 				}
 
 				?>
-				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } }" />
+				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } } if (this.checked) { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_ajax').checked=false; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_cron').checked=false; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_xmlrpc').checked=false; document.getElementById('bwpl_robots').disabled=true; document.getElementById('bwpl_robots').checked=false; }" />
 				<p><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=info@domainsupport.co.uk&item_name=Block+wp-login&amount=10%2E00&currency_code=GBP" title="Upgrade Block wp-login">Upgrade now for &pound;10 to choose your own login address</a>.</p>
 				<?php
 
@@ -79,14 +79,14 @@ if (!class_exists('bwpl_class')) {
 				?>
 				<p>Current Login URL: <?php
 				if (get_option('bwpl_slug') == '') {
-					echo get_site_url(null, ('wp-login.php'));
+					echo get_site_url(null, 'wp-login.php');
 				} else {
 					echo get_site_url(null, (get_option('bwpl_slug') . '/'));
 				} ?></p>
-				<p><input type="hidden" name="bwpl_ajax" value="" /><input id="bwpl_ajax" name="bwpl_ajax" type="checkbox" value="true"<?php if (get_option('bwpl_ajax') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking admin-ajax.php will stop auto-save as well as other Wordpress core features.')) { this.checked = false; } }" /> Block admin-ajax.php<br />
-				<input type="hidden" name="bwpl_cron" value="" /><input id="bwpl_cron" name="bwpl_cron" type="checkbox" value="true"<?php if (get_option('bwpl_cron') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking wp-cron.php will stop posting of scheduled posts as well other Wordpress core features.')) { this.checked = false; } }" /> Block wp-cron.php<br />
-				<input type="hidden" name="bwpl_xmlrpc" value="" /><input id="bwpl_xmlrpc" name="bwpl_xmlrpc" type="checkbox" value="true"<?php if (get_option('bwpl_xmlrpc') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking xmlrpc.php will stop posting by remote clients as well other features.')) { this.checked = false; } }" /> Block xmlrpc.php<br />
-				<input type="hidden" name="bwpl_robots" value="" /><input id="bwpl_robots" name="bwpl_robots" type="checkbox" value="true"<?php if (get_option('bwpl_robots') != '') { echo(' checked'); } ?> /> Block robots.txt</p>
+				<p><input type="hidden" name="bwpl_ajax" value="" /><input id="bwpl_ajax" name="bwpl_ajax" type="checkbox" value="true"<?php if (get_option('bwpl_ajax') != '') { echo(' checked'); } ?> /> Block admin-ajax.php<br />
+				<input type="hidden" name="bwpl_cron" value="" /><input id="bwpl_cron" name="bwpl_cron" type="checkbox" value="true"<?php if (get_option('bwpl_cron') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking wp-cron.php will stop posting of scheduled posts as well other Wordpress core features.')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block wp-cron.php<br />
+				<input type="hidden" name="bwpl_xmlrpc" value="" /><input id="bwpl_xmlrpc" name="bwpl_xmlrpc" type="checkbox" value="true"<?php if (get_option('bwpl_xmlrpc') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking xmlrpc.php will stop posting by remote clients as well other features.')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block xmlrpc.php<br />
+				<input type="hidden" name="bwpl_robots" value="" /><input id="bwpl_robots" name="bwpl_robots" type="checkbox" value="true"<?php if (get_option('bwpl_robots') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block robots.txt</p>
 				<?php
 
 		}
@@ -94,12 +94,16 @@ if (!class_exists('bwpl_class')) {
 		function bwpl_install($bwpl_new_slug) {
 
 			$blogusers = get_users('role=Administrator');
+			$admin_emails = array();
 
 			foreach ($blogusers as $user) {
-				$this->bwpl_send_email($user->user_email, $bwpl_new_slug);
+				if ($user->user_email != '') {
+					$this->bwpl_send_email($user->user_email, $bwpl_new_slug);
+					array_push($admin_emails, $user->user_email);
+				}
 			}
 
-			if (!in_array(get_bloginfo('admin_email'),$blogusers)) {
+			if (get_bloginfo('admin_email') != "" && !in_array(get_bloginfo('admin_email'),$admin_emails)) {
 				$this->bwpl_send_email(get_bloginfo('admin_email'), $bwpl_new_slug);
 			}
 
@@ -143,7 +147,14 @@ if (!class_exists('bwpl_class')) {
 						$newdata .= "<IfModule mod_rewrite.c>\n";
 						$newdata .= "RewriteEngine On\n";
 						$newdata .= "RewriteRule ^".substr($home_root, 1)."wp-login.php - [F]\n";
-						if (get_option('bwpl_ajax') == 'true') { $newdata .= "RewriteRule ^".substr($home_root, 1)."wp-admin/admin-ajax.php - [F]\n"; }
+
+						if (get_option('bwpl_ajax') == 'true') {
+
+							$newdata .= 'RewriteCond %{HTTP_REFERER} !^' . str_replace('.', '\.', get_site_url(null, 'wp-admin/')) . " [NC]\n";
+							$newdata .= "RewriteRule ^" . substr($home_root, 1) . "wp-admin/admin-ajax.php - [F]\n";
+
+						}
+
 						if (get_option('bwpl_cron') == 'true') { $newdata .= "RewriteRule ^".substr($home_root, 1)."wp-cron.php - [F]\n"; }
 						if (get_option('bwpl_xmlrpc') == 'true') { $newdata .= "RewriteRule ^".substr($home_root, 1)."xmlrpc.php - [F]\n"; }
 						if (get_option('bwpl_robots') == 'true') { $newdata .= "RewriteRule ^robots.txt - [F]\n"; }
