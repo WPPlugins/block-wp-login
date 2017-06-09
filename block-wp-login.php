@@ -1,12 +1,13 @@
 <?php
 /*
-Plugin Name: Block wp-login
-Version: 1.1.4
-Plugin URI: http://webd.co.uk/block-wp-login/
-Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
-Author: webd.co.uk
-Author URI: http://webd.co.uk
-*/
+ * Plugin Name: Block wp-login
+ * Version: 1.1.5
+ * Plugin URI: http://webd.co.uk/block-wp-login/
+ * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
+ * Author: webd.co.uk
+ * Author URI: http://webd.co.uk
+ * Text Domain: block-wp-login
+ */
 
 if (!class_exists('bwpl_class')) {
 
@@ -40,8 +41,17 @@ if (!class_exists('bwpl_class')) {
 
 			}
 
-			add_settings_field('bwpl_slug', 'Block wp-login.php', array($this, 'bwpl_settings_html'), 'permalink', 'optional', array('label_for' => 'bwpl_slug'));
+			add_settings_section('bwpl', __('Block wp-login', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
+			add_settings_field('bwpl_slug', __('Block wp-login.php', 'block-wp-login'), array($this, 'bwpl_settings_html'), 'permalink', 'bwpl', array('label_for' => 'bwpl_slug'));
 			register_setting('permalink', 'bwpl_slug', 'strval');
+
+		}
+
+		function bwpl_settings_title() {
+
+			?>
+			<p><?php _e('Use the options below to completely block access to wp-login.php and create a new secret login address.', 'block-wp-login'); ?></p>
+			<?php
 
 		}
 
@@ -50,7 +60,7 @@ if (!class_exists('bwpl_class')) {
 			if (get_option('bwpl_purchased') == true) {
 
 				?>
-				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>">
+				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>"> <a href="http://webd.co.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
 				<?php
 
 			} else {
@@ -70,23 +80,23 @@ if (!class_exists('bwpl_class')) {
 				}
 
 				?>
-				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } } if (this.checked) { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_ajax').checked=false; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_cron').checked=false; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_xmlrpc').checked=false; document.getElementById('bwpl_robots').disabled=true; document.getElementById('bwpl_robots').checked=false; }" />
-				<p><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=info@domainsupport.co.uk&item_name=Block+wp-login&amount=10%2E00&currency_code=GBP" title="Upgrade Block wp-login">Upgrade now for &pound;10 to choose your own login address</a>.</p>
+				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login'); ?> <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } } if (this.checked) { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_ajax').checked=false; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_cron').checked=false; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_xmlrpc').checked=false; document.getElementById('bwpl_robots').disabled=true; document.getElementById('bwpl_robots').checked=false; }" /> <a href="http://webd.co.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
+				<p><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=info@domainsupport.co.uk&item_name=Block+wp-login&amount=10%2E00&currency_code=GBP" title="<?php _e('Upgrade Block wp-login', 'block-wp-login'); ?>"><?php _e('Upgrade now for &pound;10 to choose your own login address', 'block-wp-login'); ?></a>.</p>
 				<?php
 
 			}
 
 				?>
-				<p>Current Login URL: <?php
+				<p><?php _e('Current Login URL', 'block-wp-login'); ?>: <?php
 				if (get_option('bwpl_slug') == '') {
 					echo get_site_url(null, 'wp-login.php');
 				} else {
 					echo get_site_url(null, (get_option('bwpl_slug') . '/'));
 				} ?></p>
-				<p><input type="hidden" name="bwpl_ajax" value="" /><input id="bwpl_ajax" name="bwpl_ajax" type="checkbox" value="true"<?php if (get_option('bwpl_ajax') != '') { echo(' checked'); } ?> /> Block admin-ajax.php<br />
-				<input type="hidden" name="bwpl_cron" value="" /><input id="bwpl_cron" name="bwpl_cron" type="checkbox" value="true"<?php if (get_option('bwpl_cron') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking wp-cron.php will stop posting of scheduled posts as well other Wordpress core features.')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block wp-cron.php<br />
-				<input type="hidden" name="bwpl_xmlrpc" value="" /><input id="bwpl_xmlrpc" name="bwpl_xmlrpc" type="checkbox" value="true"<?php if (get_option('bwpl_xmlrpc') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('WARNING! Blocking xmlrpc.php will stop posting by remote clients as well other features.')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block xmlrpc.php<br />
-				<input type="hidden" name="bwpl_robots" value="" /><input id="bwpl_robots" name="bwpl_robots" type="checkbox" value="true"<?php if (get_option('bwpl_robots') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> Block robots.txt</p>
+				<p><input type="hidden" name="bwpl_ajax" value="" /><input id="bwpl_ajax" name="bwpl_ajax" type="checkbox" value="true"<?php if (get_option('bwpl_ajax') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block admin-ajax.php (except from /wp-admin/)', 'block-wp-login'); ?> <a href="http://webd.co.uk/block-wp-login/#admin-ajax" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
+				<input type="hidden" name="bwpl_cron" value="" /><input id="bwpl_cron" name="bwpl_cron" type="checkbox" value="true"<?php if (get_option('bwpl_cron') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! Blocking wp-cron.php will stop posting of scheduled posts as well other Wordpress core features.', 'block-wp-login'); ?>')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block wp-cron.php', 'block-wp-login'); ?> <a href="http://webd.co.uk/block-wp-login/#wp-cron" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
+				<input type="hidden" name="bwpl_xmlrpc" value="" /><input id="bwpl_xmlrpc" name="bwpl_xmlrpc" type="checkbox" value="true"<?php if (get_option('bwpl_xmlrpc') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! Blocking xmlrpc.php will stop posting by remote clients as well other features.', 'block-wp-login'); ?>')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block xmlrpc.php', 'block-wp-login'); ?> <a href="http://webd.co.uk/block-wp-login/#xmlrpc" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
+				<input type="hidden" name="bwpl_robots" value="" /><input id="bwpl_robots" name="bwpl_robots" type="checkbox" value="true"<?php if (get_option('bwpl_robots') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block robots.txt', 'block-wp-login'); ?> <a href="http://webd.co.uk/block-wp-login/#robots" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a></p>
 				<?php
 
 		}
@@ -123,18 +133,6 @@ if (!class_exists('bwpl_class')) {
 
 			if ((!file_exists($this->get_home_path() . '.htaccess') && is_writable($this->get_home_path())) || is_writable($this->get_home_path() . '.htaccess')) {
 
-				$home_root = parse_url(home_url());
-
-				if (isset($home_root['path'])) {
-
-					$home_root = trailingslashit($home_root['path']);
-
-				} else {
-
-					$home_root = '/';
-
-				}
-
 				$markerdata = explode("\n", implode('', file($this->get_home_path() . '.htaccess')));
 				$found = false;
 				$newdata = '';
@@ -146,19 +144,19 @@ if (!class_exists('bwpl_class')) {
 						$newdata .= "# BEGIN BlockWPLogin\n";
 						$newdata .= "<IfModule mod_rewrite.c>\n";
 						$newdata .= "RewriteEngine On\n";
-						$newdata .= "RewriteRule ^".substr($home_root, 1)."wp-login.php - [F]\n";
+						$newdata .= "RewriteRule ^".substr($this->bwpl_home_root(), 1)."wp-login.php - [F]\n";
 
 						if (get_option('bwpl_ajax') == 'true') {
 
 							$newdata .= 'RewriteCond %{HTTP_REFERER} !^' . str_replace('.', '\.', get_site_url(null, 'wp-admin/')) . " [NC]\n";
-							$newdata .= "RewriteRule ^" . substr($home_root, 1) . "wp-admin/admin-ajax.php - [F]\n";
+							$newdata .= "RewriteRule ^" . substr($this->bwpl_home_root(), 1) . "wp-admin/admin-ajax.php - [F]\n";
 
 						}
 
-						if (get_option('bwpl_cron') == 'true') { $newdata .= "RewriteRule ^".substr($home_root, 1)."wp-cron.php - [F]\n"; }
-						if (get_option('bwpl_xmlrpc') == 'true') { $newdata .= "RewriteRule ^".substr($home_root, 1)."xmlrpc.php - [F]\n"; }
+						if (get_option('bwpl_cron') == 'true') { $newdata .= "RewriteRule ^".substr($this->bwpl_home_root(), 1)."wp-cron.php - [F]\n"; }
+						if (get_option('bwpl_xmlrpc') == 'true') { $newdata .= "RewriteRule ^".substr($this->bwpl_home_root(), 1)."xmlrpc.php - [F]\n"; }
 						if (get_option('bwpl_robots') == 'true') { $newdata .= "RewriteRule ^robots.txt - [F]\n"; }
-						$newdata .= "RewriteRule ^$bwpl_new_slug/?$ ".$home_root."$bwpl_new_slug-wp-login.php [QSA,L]\n";
+						$newdata .= "RewriteRule ^$bwpl_new_slug/?$ ".$this->bwpl_home_root()."$bwpl_new_slug-wp-login.php [QSA,L]\n";
 						$newdata .= "</IfModule>\n";
 						$newdata .= "# END BlockWPLogin\n\n";
 						$newdata .= "$line\n";
@@ -179,21 +177,19 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
+		function bwpl_admin_notice_html() {
+
+			?>
+			<div class="notice notice-success">
+			<p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated.', 'block-wp-login'); ?> <a href="<?php echo($this->bwpl_home_root()); ?>wp-admin/options-permalink.php"><?php _e('Configure the plugin here', 'block-wp-login'); ?></a>. <?php _e('Having trouble with Wordpress?', 'block-wp-login'); ?> <a href="http://webd.co.uk" title="webd.co.uk"><?php _e('Contact us', 'block-wp-login'); ?></a>.</p>
+			</div>
+			<?php
+
+		}
+
 		function bwpl_uninstall() {
 
 			if (is_writable($this->get_home_path() . '.htaccess')) {
-
-				$home_root = parse_url(home_url());
-
-				if (isset($home_root['path'])) {
-
-					$home_root = trailingslashit($home_root['path']);
-
-				} else {
-
-					$home_root = '/';
-
-				}
 
 				$markerdata = explode("\n", implode('', file($this->get_home_path() . '.htaccess')));
 				$found = false;
@@ -301,7 +297,7 @@ if (!class_exists('bwpl_class')) {
 
 		function filter_plugin_actions($links) {
 
-			$settings_link = '<a href="/wp-admin/options-permalink.php">' . __('Settings') . '</a>';
+			$settings_link = '<a href="' . $this->bwpl_home_root() . 'wp-admin/options-permalink.php">' . __('Settings', 'block-wp-login') . '</a>';
 			array_unshift( $links, $settings_link );
 			return $links;
 
@@ -309,9 +305,11 @@ if (!class_exists('bwpl_class')) {
 
 		function bwpl_send_email($recipient, $bwpl_new_slug) {
 
-			$message = __('Your Wordpress login URL has been changed:') . "\r\n\r\n";
+			$message = __('Your Wordpress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
 			$message .= get_site_url(null, ($bwpl_new_slug . '/')) . "\r\n\r\n";
-			$message .= __('Make sure you save this email and / or bookmark this address so you don\'t get locked out!') . "\r\n\r\n";
+			$message .= __('Make sure you save this email and / or bookmark this address so you don\'t get locked out!', 'block-wp-login') . "\r\n\r\n";
+			$message .= __('Contact us if you are having trouble with Wordpress http://webd.co.uk', 'block-wp-login') . "\r\n\r\n";
+			$message .= __('If you like our plugin please give it a good review on https://wordpress.org/support/plugin/block-wp-login/reviews/', 'block-wp-login') . "\r\n\r\n";
 
 			if ( is_multisite() ) {
 
@@ -323,29 +321,53 @@ if (!class_exists('bwpl_class')) {
 
 			}
 
-			$title = sprintf( __('[%s] Wordpress Login Changed'), $blogname );
+			$title = sprintf( __('[%s] Wordpress Login Changed', 'block-wp-login'), $blogname );
 
 			if ( $message && !wp_mail( $recipient, wp_specialchars_decode( $title ), $message ) ) {
-				wp_die( __('The email could not be sent.') . "<br />\n" . __('Possible reason: your host may have disabled the mail() function.') );
+				wp_die( __('The email could not be sent.', 'block-wp-login') . "<br />\n" . __('Possible reason: your host may have disabled the mail() function.', 'block-wp-login') );
 			}
+
+		}
+
+		function bwpl_home_root() {
+
+			$home_root = parse_url(home_url());
+
+			if (isset($home_root['path'])) {
+
+				$home_root = trailingslashit($home_root['path']);
+
+			} else {
+
+				$home_root = '/';
+
+			}
+
+			return $home_root;
 
 		}
 
 	}
 
+	load_plugin_textdomain('block-wp-login');
+
 	$Block_wp_login = new bwpl_class();
 
 	add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($Block_wp_login, 'filter_plugin_actions'));
 
-	register_deactivation_hook(__FILE__, array($Block_wp_login, 'bwpl_uninstall'));
-
 	add_action('admin_init', array($Block_wp_login, 'bwpl_configure_slug'));
+
+	register_deactivation_hook(__FILE__, array($Block_wp_login, 'bwpl_uninstall'));
 
 	if (get_option('bwpl_slug') != '') {
 
 		add_filter('logout_url', array($Block_wp_login, 'bwpl_change_logout_url'));
 		add_filter('lostpassword_url', array($Block_wp_login, 'bwpl_change_logout_url'));
 		// add_filter('login_url', array($Block_wp_login, 'bwpl_change_logout_url'));
+
+	} else {
+
+		add_action('admin_notices', array($Block_wp_login, 'bwpl_admin_notice_html'));
 
 	}
 

@@ -1,9 +1,9 @@
 === Block wp-login ===
 Contributors: domainsupport
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
-Requires at least: 3.0.1
-Tested up to: 4.7.3
-Stable tag: 1.1.4
+Requires at least: 3.5.0
+Tested up to: 4.8
+Stable tag: 1.1.5
 
 This plugin completely blocks access to wp-login.php and creates a new secret login URL
 
@@ -32,7 +32,30 @@ Easily prevent access to the default wp-login.php file:
 
 When upgrading Wordpress core, make sure you deactivate this plugin first.
 
+== Frequently Asked Questions ==
+
+* What is /wp-login.php ?
+This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
+
+* What is /wp-admin/admin-ajax.php ?
+This is a WordPress core feature which is used to provide functionality to the control panel when things need to happen without you leaving the current page. Features include (but are not limited to) automatic saving of posts, updating of plugins on the plugin page and viewing of the media library when adding media to a page. Our plugin does not block these features but some WordPress Themes and Plugins also make use of this script so you should thoroughly test your site if you decide to block admin-ajax.php.
+
+* What is /wp-cron.php ?
+This is a WordPress core feature which is used to perform scheduled tasks in the background. Tasks include (but are not limited to) scheduling of posts to go live in the future and automatic updates of the WordPress core. If you’re not too bothered about scheduled posts and you manually keep your WordPress core up-to-date, you can probably block this script however, popular plugins like Wordfence make use of it to keep an eye on your website and inform you when things need attention.
+
+* What is /xmlrpc.php ?
+This is a WordPress core feature which allows users to publish to their WordPress website remotely. This feature has been abused in the past and has been used to brute force admin passwords. If you don’t use another program to publish content to your WordPress website then we believe you should block this script.
+
+* What is /robots.txt ?
+This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
+
 == Changelog ==
+
+= 1.1.5 =
+* Plugin is now internationalised ready for translation.
+* Help banner admin notice now appears until plugin has been configured.
+* Added help links on the settings page and added this information to the FAQ.
+* Minor bug fixes.
 
 = 1.1.4 =
 * Blocking admin-ajax.php now allows commands when inniated from /wp-admin/.
@@ -60,6 +83,9 @@ When upgrading Wordpress core, make sure you deactivate this plugin first.
 
 == Upgrade Notice ==
 
+= 1.1.5 =
+* Plugin is now internationalised, has a help banner, help links on settings page and FAQ.
+
 = 1.1.4 =
 * Bug fixes and blocking admin-ajax.php now allows commands from Wordpress core.
 
@@ -71,4 +97,3 @@ Optionally block admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt to reduc
 
 = 1.1.1 =
 Bug fixes.
- 
