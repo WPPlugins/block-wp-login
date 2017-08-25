@@ -2,8 +2,8 @@
 Contributors: domainsupport
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 4.8
-Stable tag: 1.1.5
+Tested up to: 4.8.1
+Stable tag: 1.1.6
 
 This plugin completely blocks access to wp-login.php and creates a new secret login URL
 
@@ -50,6 +50,9 @@ This is a WordPress core feature which allows users to publish to their WordPres
 This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
 
 == Changelog ==
+
+= 1.1.6 =
+* Plugin now upgrades automatically when activated if licensed
 
 = 1.1.5 =
 * Plugin is now internationalised ready for translation.
