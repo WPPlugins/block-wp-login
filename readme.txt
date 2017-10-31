@@ -2,8 +2,8 @@
 Contributors: domainsupport
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 4.8.1
-Stable tag: 1.1.6
+Tested up to: 4.8.3
+Stable tag: 1.1.7
 
 This plugin completely blocks access to wp-login.php and creates a new secret login URL
 
@@ -51,8 +51,11 @@ This file tells search engines what can and can’t be crawled and indexed from 
 
 == Changelog ==
 
+= 1.1.7 =
+* Bug fixes.
+
 = 1.1.6 =
-* Plugin now upgrades automatically when activated if licensed
+* Plugin now upgrades automatically when activated if licensed.
 
 = 1.1.5 =
 * Plugin is now internationalised ready for translation.
@@ -86,11 +89,17 @@ This file tells search engines what can and can’t be crawled and indexed from 
 
 == Upgrade Notice ==
 
+= 1.1.7 =
+Bug fixes.
+
+= 1.1.6 =
+Plugin now upgrades automatically when activated if licensed.
+
 = 1.1.5 =
-* Plugin is now internationalised, has a help banner, help links on settings page and FAQ.
+Plugin is now internationalised, has a help banner, help links on settings page and FAQ.
 
 = 1.1.4 =
-* Bug fixes and blocking admin-ajax.php now allows commands from Wordpress core.
+Bug fixes and blocking admin-ajax.php now allows commands from Wordpress core.
 
 = 1.1.3 =
 Administrators and site owners now receive and email when the login address changes.

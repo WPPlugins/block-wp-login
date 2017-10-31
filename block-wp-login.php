@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.1.6
+ * Version: 1.1.7
  * Plugin URI: http://webd.co.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.co.uk
@@ -42,7 +42,7 @@ if (!class_exists('bwpl_class')) {
 			}
 
 			add_settings_section('bwpl', __('Block wp-login', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
-			add_settings_field('bwpl_slug', __('Block wp-login.php', 'block-wp-login'), array($this, 'bwpl_settings_html'), 'permalink', 'bwpl', array('label_for' => 'bwpl_slug'));
+			add_settings_field('bwpl_slug', __('Login address', 'block-wp-login'), array($this, 'bwpl_settings_html'), 'permalink', 'bwpl', array('label_for' => 'bwpl_slug'));
 			register_setting('permalink', 'bwpl_slug', 'strval');
 
 		}
@@ -60,7 +60,7 @@ if (!class_exists('bwpl_class')) {
 			if (get_option('bwpl_purchased') == true) {
 
 				?>
-				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>"> <a href="http://webd.co.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
+				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>" onkeydown="if (this.value != '') { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_robots').disabled=true; }" /> <a href="http://webd.co.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
 				<?php
 
 			} else {
@@ -103,7 +103,7 @@ if (!class_exists('bwpl_class')) {
 
 		function bwpl_activate() {
 
-			$page = '/block-wp-login/?url='.(isset($_SERVER['HTTPS']) ? "https" : "http") . "://$_SERVER[HTTP_HOST]";
+			$page = '/block-wp-login-activate/?url='.(isset($_SERVER['HTTPS']) ? "https" : "http") . "://$_SERVER[HTTP_HOST]";
 			$fp = fsockopen("webd.co.uk", 80, $errno, $errdesc);
 			if ($fp) {
 
