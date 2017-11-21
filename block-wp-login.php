@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.1.7
+ * Version: 1.2.0
  * Plugin URI: http://webd.co.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.co.uk
@@ -13,28 +13,30 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
+		protected $bwpl_new_slug = '';
+
 		function bwpl_configure_slug() {
 
 			if (isset($_POST['bwpl_slug'])) {
 
-				$bwpl_new_slug = trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_slug'])));
+				$this->bwpl_new_slug = trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_slug'])));
 				update_option('bwpl_ajax', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_ajax']))));
 				update_option('bwpl_cron', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_cron']))));
 				update_option('bwpl_xmlrpc', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_xmlrpc']))));
 				update_option('bwpl_robots', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_robots']))));
 
-				if ($bwpl_new_slug == '') {
+				if ($this->bwpl_new_slug == '') {
 
 					$this->bwpl_uninstall();
 
 				} else {
 
 					$this->bwpl_uninstall();
-					$this->bwpl_install($bwpl_new_slug);
+					$this->bwpl_install();
 
 				}
 
-				update_option('bwpl_slug', $bwpl_new_slug);
+				update_option('bwpl_slug', $this->bwpl_new_slug);
 				add_filter('logout_url', array($this, 'bwpl_change_logout_url'));
 				add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'));
 				// add_filter('login_url', array($this, 'bwpl_change_logout_url'));
@@ -133,31 +135,37 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
-		function bwpl_install($bwpl_new_slug) {
+		function bwpl_send_emails() {
 
 			$blogusers = get_users('role=Administrator');
 			$admin_emails = array();
 
 			foreach ($blogusers as $user) {
 				if ($user->user_email != '') {
-					$this->bwpl_send_email($user->user_email, $bwpl_new_slug);
+					$this->bwpl_send_email($user->user_email);
 					array_push($admin_emails, $user->user_email);
 				}
 			}
 
 			if (get_bloginfo('admin_email') != "" && !in_array(get_bloginfo('admin_email'),$admin_emails)) {
-				$this->bwpl_send_email(get_bloginfo('admin_email'), $bwpl_new_slug);
+				$this->bwpl_send_email(get_bloginfo('admin_email'));
 			}
+
+		}
+
+		function bwpl_install() {
+
+			$this->bwpl_send_emails();
 
 			if (file_exists($this->get_home_path() . 'wp-login.php')) {
 
 				$content = file_get_contents($this->get_home_path() . 'wp-login.php');
 				$content_chunks = explode('wp-login.php', $content);
-				$content = implode($bwpl_new_slug . '-wp-login.php', $content_chunks);
+				$content = implode($this->bwpl_new_slug . '-wp-login.php', $content_chunks);
 
-				if ((!file_exists($this->get_home_path() . $bwpl_new_slug . '-wp-login.php') && is_writable($this->get_home_path())) || is_writable($this->get_home_path() . $bwpl_new_slug . '-wp-login.php')) {
+				if ((!file_exists($this->get_home_path() . $this->bwpl_new_slug . '-wp-login.php') && is_writable($this->get_home_path())) || is_writable($this->get_home_path() . $this->bwpl_new_slug . '-wp-login.php')) {
 
-					file_put_contents($this->get_home_path() . $bwpl_new_slug . '-wp-login.php', $content);
+					file_put_contents($this->get_home_path() . $this->bwpl_new_slug . '-wp-login.php', $content);
 
 				}
 
@@ -188,7 +196,7 @@ if (!class_exists('bwpl_class')) {
 						if (get_option('bwpl_cron') == 'true') { $newdata .= "RewriteRule ^".substr($this->bwpl_home_root(), 1)."wp-cron.php - [F]\n"; }
 						if (get_option('bwpl_xmlrpc') == 'true') { $newdata .= "RewriteRule ^".substr($this->bwpl_home_root(), 1)."xmlrpc.php - [F]\n"; }
 						if (get_option('bwpl_robots') == 'true') { $newdata .= "RewriteRule ^robots.txt - [F]\n"; }
-						$newdata .= "RewriteRule ^$bwpl_new_slug/?$ ".$this->bwpl_home_root()."$bwpl_new_slug-wp-login.php [QSA,L]\n";
+						$newdata .= "RewriteRule ^$this->bwpl_new_slug/?$ ".$this->bwpl_home_root()."$this->bwpl_new_slug-wp-login.php [QSA,L]\n";
 						$newdata .= "</IfModule>\n";
 						$newdata .= "# END BlockWPLogin\n\n";
 						$newdata .= "$line\n";
@@ -339,10 +347,10 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
-		function bwpl_send_email($recipient, $bwpl_new_slug) {
+		function bwpl_send_email($recipient) {
 
 			$message = __('Your Wordpress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
-			$message .= get_site_url(null, ($bwpl_new_slug . '/')) . "\r\n\r\n";
+			$message .= get_site_url(null, ($this->bwpl_new_slug . '/')) . "\r\n\r\n";
 			$message .= __('Make sure you save this email and / or bookmark this address so you don\'t get locked out!', 'block-wp-login') . "\r\n\r\n";
 			$message .= __('Contact us if you are having trouble with Wordpress http://webd.co.uk', 'block-wp-login') . "\r\n\r\n";
 			$message .= __('If you like our plugin please give it a good review on https://wordpress.org/support/plugin/block-wp-login/reviews/', 'block-wp-login') . "\r\n\r\n";
@@ -359,9 +367,21 @@ if (!class_exists('bwpl_class')) {
 
 			$title = sprintf( __('[%s] Wordpress Login Changed', 'block-wp-login'), $blogname );
 
-			if ( $message && !wp_mail( $recipient, wp_specialchars_decode( $title ), $message ) ) {
-				wp_die( __('The email could not be sent.', 'block-wp-login') . "<br />\n" . __('Possible reason: your host may have disabled the mail() function.', 'block-wp-login') );
+			if (!wp_mail($recipient, wp_specialchars_decode($title), $message)) {
+
+				add_action('admin_notices', array($this, 'bwpl_admin_notice_email_html'));
+
 			}
+
+		}
+
+		function bwpl_admin_notice_email_html() {
+
+			?>
+			<div class="notice notice-error">
+			<p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated email could not be sent', 'block-wp-login'); ?>.</p>
+			</div>
+			<?php
 
 		}
 
@@ -383,6 +403,17 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
+		function bwpl_new_wordpress_version() {
+
+			$bwpl_old_slug = get_option('bwpl_slug');
+			$this->bwpl_uninstall();
+			$this->bwpl_new_slug = $bwpl_old_slug;
+			$this->bwpl_install();
+			update_option('bwpl_slug', $bwpl_old_slug);
+			update_option('bwpl_wp_version', get_bloginfo('version'));
+
+		}
+
 	}
 
 	$Block_wp_login = new bwpl_class();
@@ -398,6 +429,12 @@ if (!class_exists('bwpl_class')) {
 	register_deactivation_hook(__FILE__, array($Block_wp_login, 'bwpl_uninstall'));
 
 	if (get_option('bwpl_slug') != '') {
+
+		if (get_option('bwpl_wp_version') != get_bloginfo('version')) {
+
+			add_action('admin_init', array($Block_wp_login, 'bwpl_new_wordpress_version'));
+
+		}
 
 		add_filter('logout_url', array($Block_wp_login, 'bwpl_change_logout_url'));
 		add_filter('lostpassword_url', array($Block_wp_login, 'bwpl_change_logout_url'));
