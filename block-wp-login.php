@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.2.0
+ * Version: 1.2.1
  * Plugin URI: http://webd.co.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.co.uk
@@ -135,27 +135,27 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
-		function bwpl_send_emails() {
+		function bwpl_send_emails($new_version) {
 
 			$blogusers = get_users('role=Administrator');
 			$admin_emails = array();
 
 			foreach ($blogusers as $user) {
 				if ($user->user_email != '') {
-					$this->bwpl_send_email($user->user_email);
+					$this->bwpl_send_email($user->user_email, $new_version);
 					array_push($admin_emails, $user->user_email);
 				}
 			}
 
 			if (get_bloginfo('admin_email') != "" && !in_array(get_bloginfo('admin_email'),$admin_emails)) {
-				$this->bwpl_send_email(get_bloginfo('admin_email'));
+				$this->bwpl_send_email(get_bloginfo('admin_email'), $new_version);
 			}
 
 		}
 
-		function bwpl_install() {
+		function bwpl_install($new_version = false) {
 
-			$this->bwpl_send_emails();
+			$this->bwpl_send_emails($new_version);
 
 			if (file_exists($this->get_home_path() . 'wp-login.php')) {
 
@@ -347,9 +347,18 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
-		function bwpl_send_email($recipient) {
+		function bwpl_send_email($recipient, $new_version) {
 
-			$message = __('Your Wordpress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
+            if ($new_version == false) {
+
+    			$message = __('Your Wordpress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
+
+            } else {
+
+			    $message = __('A new version of Wordpress has been detected so we have reinstalled "Block wp-login" and here is a reminder of your login URL:', 'block-wp-login') . "\r\n\r\n";
+
+            }
+
 			$message .= get_site_url(null, ($this->bwpl_new_slug . '/')) . "\r\n\r\n";
 			$message .= __('Make sure you save this email and / or bookmark this address so you don\'t get locked out!', 'block-wp-login') . "\r\n\r\n";
 			$message .= __('Contact us if you are having trouble with Wordpress http://webd.co.uk', 'block-wp-login') . "\r\n\r\n";
@@ -365,7 +374,15 @@ if (!class_exists('bwpl_class')) {
 
 			}
 
-			$title = sprintf( __('[%s] Wordpress Login Changed', 'block-wp-login'), $blogname );
+            if ($new_version == false) {
+
+		    	$title = sprintf( __('[%s] Wordpress Login Changed', 'block-wp-login'), $blogname );
+
+            } else {
+
+		    	$title = sprintf( __('[%s] Wordpress Login Reminder', 'block-wp-login'), $blogname );
+
+            }
 
 			if (!wp_mail($recipient, wp_specialchars_decode($title), $message)) {
 
@@ -408,7 +425,7 @@ if (!class_exists('bwpl_class')) {
 			$bwpl_old_slug = get_option('bwpl_slug');
 			$this->bwpl_uninstall();
 			$this->bwpl_new_slug = $bwpl_old_slug;
-			$this->bwpl_install();
+			$this->bwpl_install(true);
 			update_option('bwpl_slug', $bwpl_old_slug);
 			update_option('bwpl_wp_version', get_bloginfo('version'));
 
