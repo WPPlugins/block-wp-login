@@ -2,8 +2,8 @@
 Contributors: domainsupport
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 4.9.4
-Stable tag: 1.2.2
+Tested up to: 5.0
+Stable tag: 1.2.3
 
 This plugin completely blocks access to wp-login.php and creates a new secret login URL
 
@@ -16,7 +16,7 @@ This plugin does the following:
 2) Locates .htaccess and inserts lines to block the default wp-login.php and creates a new secret address to use for legitimate login
 3) Allows you to reduce load on the server by optionally blocking admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt
 
-When installed your server will return “403 Forbidden“ when attempts are made to access the default wp-login.php file. This has two benefits; it prevents hackers from using brute force methods to hack your website and it reduces the load on the server when such brute force attacks are launched on your site.
+When installed your server will return “403 Forbidden“ when attempts are made to access the default wp-login.php file. This has two benefits; it prevents hackers from using brute force methods to hack your website and it reduces the load on the server when such brute force attacks are launched on your site as WordPress isn't run at all.
 
 == Installation ==
 
@@ -50,6 +50,10 @@ This is a WordPress core feature which allows users to publish to their WordPres
 This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
 
 == Changelog ==
+
+= 1.2.3 =
+* Updating new developer / activation domain
+* Updating tested version
 
 = 1.2.2 =
 * Bug fixes.
@@ -98,6 +102,9 @@ This file tells search engines what can and can’t be crawled and indexed from 
 * First, beta version of the plugin.
 
 == Upgrade Notice ==
+
+= 1.2.3 =
+Updating new developer / activation domain and tested version
 
 = 1.2.2 =
 Bug fixes
