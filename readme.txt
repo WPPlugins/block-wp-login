@@ -1,10 +1,10 @@
 === Block wp-login ===
 Contributors: domainsupport
-Donate link: https://webd.uk/remove-powered-by-wp/
+Donate link: https://webd.uk/product/block-wp-login-upgrade/
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 5.0.2
-Stable tag: 1.2.4
+Tested up to: 5.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,6 +53,10 @@ This is a WordPress core feature which allows users to publish to their WordPres
 This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
 
 == Changelog ==
+
+= 1.3.0 =
+* Automated upgrade activation facility
+* Bug fixes
 
 = 1.2.4 =
 * Bug fix
@@ -109,38 +113,5 @@ This file tells search engines what can and can’t be crawled and indexed from 
 
 == Upgrade Notice ==
 
-= 1.2.4 =
-* Bug fix
-
-= 1.2.3 =
-Updating new developer / activation domain and tested version
-
-= 1.2.2 =
-Bug fixes
-
-= 1.2.1 =
-Wordpress upgrade email re-worded
-
-= 1.2.0 =
-Plugin detects Wordpress upgrade and auto-reinstalls
-
-= 1.1.7 =
-Bug fixes.
-
-= 1.1.6 =
-Plugin now upgrades automatically when activated if licensed.
-
-= 1.1.5 =
-Plugin is now internationalised, has a help banner, help links on settings page and FAQ.
-
-= 1.1.4 =
-Bug fixes and blocking admin-ajax.php now allows commands from Wordpress core.
-
-= 1.1.3 =
-Administrators and site owners now receive and email when the login address changes.
-
-= 1.1.2 =
-Optionally block admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt to reduce load on the server.
-
-= 1.1.1 =
-Bug fixes.
+= 1.3.0 =
+* Automated upgrade activation facility, bug fixes
