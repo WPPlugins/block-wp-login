@@ -4,7 +4,7 @@ Donate link: https://webd.uk/product/block-wp-login-upgrade/
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
 Tested up to: 5.2.2
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,6 +53,9 @@ This is a WordPress core feature which allows users to publish to their WordPres
 This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
 
 == Changelog ==
+
+= 1.3.3 =
+* Plugin now allows password protected posts and pages to work
 
 = 1.3.2 =
 * Important security update
@@ -119,5 +122,5 @@ This file tells search engines what can and can’t be crawled and indexed from 
 
 == Upgrade Notice ==
 
-= 1.3.2 =
-* Important security update
+= 1.3.3 =
+* Plugin now allows password protected posts and pages to work
