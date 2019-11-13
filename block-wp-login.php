@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.3.4
+ * Version: 1.3.5
  * Plugin URI: https://webd.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.uk
@@ -44,6 +44,7 @@ if (!class_exists('bwpl_class')) {
 
         		}
 
+                add_filter('wp_redirect', array($this, 'bwpl_change_wp_redirect_login_url'), 10, 2);
                 add_filter('logout_url', array($this, 'bwpl_change_logout_url'));
                 add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'));
 
@@ -205,6 +206,7 @@ if (!class_exists('bwpl_class')) {
 				}
 
 				update_option('bwpl_slug', $this->bwpl_new_slug);
+				add_filter('wp_redirect', array($this, 'bwpl_change_wp_redirect_login_url'), 10, 2);
 				add_filter('logout_url', array($this, 'bwpl_change_logout_url'));
 				add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'));
 
@@ -470,6 +472,18 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 			}
 
 			update_option('bwpl_slug', '');
+
+		}
+
+		function bwpl_change_wp_redirect_login_url($location, $status) {
+
+            if (current_user_can('manage_options') && strpos($location, '/wp-login.php?redirect_to=') !== false && strpos($location, 'action=confirm_admin_email') !== false) {
+
+    			$location = str_replace('wp-login.php', get_option('bwpl_slug') . '-wp-login.php', $location);
+
+            }
+
+			return $location;
 
 		}
 
