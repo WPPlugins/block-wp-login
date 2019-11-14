@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.3.5
+ * Version: 1.3.6
  * Plugin URI: https://webd.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.uk
@@ -21,15 +21,12 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-		private $bwpl_new_slug = '';
+        public static $version = '1.3.6';
 
-        private $bwpl_upgrade_link;
+		private $bwpl_new_slug = '';
 
 		function __construct() {
 
-            $this->bwpl_upgrade_link = 'https://webd.uk/product/block-wp-login-upgrade/?url=' . (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
-            add_action('init', array($this, 'bwpl_activate_upgrade'));
-            add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'bwpl_add_plugin_settings_link'));
             add_action('admin_notices', array($this, 'bwpl_admin_notice'));
             add_action('wp_ajax_dismiss_bwpl_notice_handler', array($this, 'bwpl_ajax_notice_handler'));
 
@@ -44,9 +41,10 @@ if (!class_exists('bwpl_class')) {
 
         		}
 
-                add_filter('wp_redirect', array($this, 'bwpl_change_wp_redirect_login_url'), 10, 2);
-                add_filter('logout_url', array($this, 'bwpl_change_logout_url'));
-                add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'));
+                add_filter('login_url', array($this, 'bwpl_change_login_url'), 10, 3);
+                add_filter('logout_url', array($this, 'bwpl_change_logout_url'), 10, 2);
+                add_filter('logout_redirect', array($this, 'bwpl_change_logout_redirect'), 10, 3);
+                add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'), 10, 2);
 
         	} else {
 
@@ -54,15 +52,36 @@ if (!class_exists('bwpl_class')) {
 
         	}
 
+            if (is_admin()) {
+
+                if (isset($_GET['activate-bwpl']) && $_GET['activate-bwpl'] == 'true') {
+
+                    add_action('init', 'bwplCommon::activate_upgrade');
+
+                }
+
+                add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'bwpl_add_plugin_action_links'));
+
+            }
+
+            add_action('init', 'bwplCommon::schedule_check');
+            add_action('sidemenu_check', 'bwplCommon::scheduled_check');
+
+		}
+
+		function bwpl_add_plugin_action_links($links) {
+
+			$settings_links = bwplCommon::plugin_action_links(admin_url('options-permalink.php'));
+
+			return array_merge($settings_links, $links);
+
 		}
 
         function bwpl_admin_notice() {
 
-            $plugin_data = get_plugin_data(__FILE__);
+            if (!get_option('bwpl_purchased') && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != bwplCommon::plugin_version() && current_user_can('manage_options')) {
 
-            if (!get_option('bwpl_purchased') && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != $plugin_data['Version'] && current_user_can('manage_options')) {
-
-                if (time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != $plugin_data['Version']) {
+                if (time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != bwplCommon::plugin_version()) {
 
 ?>
 
@@ -71,7 +90,7 @@ if (!class_exists('bwpl_class')) {
 <p><strong><?php _e('Thank you for using Block wp-login plugin', 'block-wp-login'); ?></strong><br />
 <?php _e('Would you like to choose your own private login address? Please consider upgrading this plugin (for just &pound;9.99) to help support its continued development ...', 'block-wp-login'); ?></p>
 
-<p><a href="<?= $this->bwpl_upgrade_link; ?>" title="<?= __('Upgrade Block wp-login', 'block-wp-login'); ?>" class="button-primary"><?= __('Upgrade Block wp-login', 'block-wp-login'); ?></a></p>
+<p><a href="<?= bwplCommon::upgrade_link(); ?>" title="<?= __('Upgrade Block wp-login', 'block-wp-login'); ?>" class="button-primary"><?= __('Upgrade Block wp-login', 'block-wp-login'); ?></a></p>
 
 </div>
 
@@ -109,78 +128,9 @@ if (!class_exists('bwpl_class')) {
 
             if (current_user_can('manage_options')) {
 
-                $plugin_data = get_plugin_data(__FILE__);
-                update_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', $plugin_data['Version']);
+                update_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', bwplCommon::plugin_version());
 
             }
-
-        }
-
-        function bwpl_activate_upgrade() {
-
-        	if (isset($_GET['activate-bwpl']) && $_GET['activate-bwpl'] == 'true' && check_admin_referer('bwpl_activate') && current_user_can('manage_options')) {
-
-                $http_url = 'https://webd.uk/activate/';
-                $http_args = array(
-                    'timeout' => 15,
-                    'body' => array(
-                        'url' => ((isset($_SERVER['HTTPS']) ? "https" : "http") . '://' . $_SERVER['HTTP_HOST']),
-                        'plugin' => 'block-wp-login'
-                    )
-                );
-                $request = wp_remote_post($http_url, $http_args);
-
-                if (is_wp_error($request)) {
-
-					delete_option('bwpl_purchased');
-                    add_action('admin_notices', array($this, 'bwpl_upgrade_failed_cannot_connect_notice'));
-
-                } elseif (isset($request['body']) && $request['body'] == 'True') {
-
-					update_option('bwpl_purchased', true);
-
-				} else {
-
-					delete_option('bwpl_purchased');
-                    add_action('admin_notices', array($this, 'bwpl_upgrade_failed_notice'));
-
-				}
-
-        	}
-
-        }
-
-        function bwpl_upgrade_failed_notice() {
-
-?>
-
-<div class="notice notice-error">
-
-<p><strong><?php _e('Block wp-login Upgrade Activation Error', 'block-wp-login'); ?></strong><br />
-<?= sprintf(wp_kses(__('Please <a href="%s">purchase an upgrade</a> first. If you have already purchased an upgrade for this plugin, please contact us so we can investigate the issue.', 'block-wp-login'), array('a' => array('href' => array()))), esc_url($this->bwpl_upgrade_link)); ?>
-</p>
-
-</div>
-
-<?php
-
-        }
-
-        function bwpl_upgrade_failed_cannot_connect_notice() {
-
-?>
-
-<div class="notice notice-error">
-
-<p><strong><?php _e('Block wp-login Upgrade Activation Error', 'block-wp-login'); ?></strong><br />
-<?php
-        _e('The upgrade has failed because your website cannot connect to webd.uk to confirm your purchase. Please contact your Service provider to ask them to unblock webd.uk and if they cannot help you please contact us so we can investigate further.', 'block-wp-login');
-?>
-</p>
-
-</div>
-
-<?php
 
         }
 
@@ -206,9 +156,10 @@ if (!class_exists('bwpl_class')) {
 				}
 
 				update_option('bwpl_slug', $this->bwpl_new_slug);
-				add_filter('wp_redirect', array($this, 'bwpl_change_wp_redirect_login_url'), 10, 2);
-				add_filter('logout_url', array($this, 'bwpl_change_logout_url'));
-				add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'));
+				add_filter('login_url', array($this, 'bwpl_change_login_url'), 10, 3);
+				add_filter('logout_url', array($this, 'bwpl_change_logout_url'), 10, 2);
+                add_filter('logout_redirect', array($this, 'bwpl_change_logout_redirect'), 10, 3);
+				add_filter('lostpassword_url', array($this, 'bwpl_change_logout_url'), 10, 2);
 
                 $daf_options = get_option('daf_options');
 
@@ -280,7 +231,7 @@ if (!class_exists('bwpl_class')) {
 
 				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login'); ?> <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } } if (this.checked) { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_ajax').checked=false; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_cron').checked=false; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_xmlrpc').checked=false; document.getElementById('bwpl_robots').disabled=true; document.getElementById('bwpl_robots').checked=false; }" /> <a href="https://webd.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
 
-				<p><a href="<?= $this->bwpl_upgrade_link; ?>" title="<?php _e('Upgrade Block wp-login', 'block-wp-login'); ?>"><?php _e('Upgrade now for &pound;9.99 to choose your own login address', 'block-wp-login'); ?></a>.</p>
+				<p><a href="<?= bwplCommon::upgrade_link(); ?>" title="<?php _e('Upgrade Block wp-login', 'block-wp-login'); ?>"><?php _e('Upgrade now for &pound;9.99 to choose your own login address', 'block-wp-login'); ?></a>.</p>
 
 <?php
 
@@ -327,23 +278,23 @@ if (!class_exists('bwpl_class')) {
 
 			$this->bwpl_send_emails($new_version);
 
-			if (file_exists(webdCommon::get_home_path() . 'wp-login.php')) {
+			if (file_exists(bwplCommon::get_home_path() . 'wp-login.php')) {
 
-				$content = file_get_contents(webdCommon::get_home_path() . 'wp-login.php');
+				$content = file_get_contents(bwplCommon::get_home_path() . 'wp-login.php');
 				$content_chunks = explode('wp-login.php', $content);
 				$content = implode($this->bwpl_new_slug . '-wp-login.php', $content_chunks);
 
-				if ((!file_exists(webdCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php') && is_writable(webdCommon::get_home_path())) || is_writable(webdCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php')) {
+				if ((!file_exists(bwplCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php') && is_writable(bwplCommon::get_home_path())) || is_writable(bwplCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php')) {
 
-					file_put_contents(webdCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php', $content);
+					file_put_contents(bwplCommon::get_home_path() . $this->bwpl_new_slug . '-wp-login.php', $content);
 
 				}
 
 			}
 
-			if ((!file_exists(webdCommon::get_home_path() . '.htaccess') && is_writable(webdCommon::get_home_path())) || is_writable(webdCommon::get_home_path() . '.htaccess')) {
+			if ((!file_exists(bwplCommon::get_home_path() . '.htaccess') && is_writable(bwplCommon::get_home_path())) || is_writable(bwplCommon::get_home_path() . '.htaccess')) {
 
-				$markerdata = explode("\n", implode('', file(webdCommon::get_home_path() . '.htaccess')));
+				$markerdata = explode("\n", implode('', file(bwplCommon::get_home_path() . '.htaccess')));
 				$found = false;
 				$newdata = '';
 
@@ -385,7 +336,7 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 				}
 
-				$f = @fopen(webdCommon::get_home_path() . '.htaccess', 'w');
+				$f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
 				fwrite($f, $newdata);
 
 			}
@@ -406,9 +357,9 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 		function bwpl_uninstall() {
 
-			if (is_writable(webdCommon::get_home_path() . '.htaccess')) {
+			if (is_writable(bwplCommon::get_home_path() . '.htaccess')) {
 
-				$markerdata = explode("\n", implode('', file(webdCommon::get_home_path() . '.htaccess')));
+				$markerdata = explode("\n", implode('', file(bwplCommon::get_home_path() . '.htaccess')));
 				$found = false;
 				$blank_line = false;
 				$newdata = '';
@@ -457,17 +408,18 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 				}
 
-				$f = @fopen(webdCommon::get_home_path() . '.htaccess', 'w');
+				$f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
 				fwrite($f, $newdata);
 
 			}
 
 			add_filter('logout_url', array($this, 'bwpl_reset_logout_url'));
+            add_filter('logout_redirect', array($this, 'bwpl_reset_logout_url'));
 			add_filter('lostpassword_url', array($this, 'bwpl_reset_logout_url'));
 
-			if (is_writable(webdCommon::get_home_path() . get_option('bwpl_slug') . '-wp-login.php') && get_option('bwpl_slug') != '') {
+			if (is_writable(bwplCommon::get_home_path() . get_option('bwpl_slug') . '-wp-login.php') && get_option('bwpl_slug') != '') {
 
-				unlink(webdCommon::get_home_path() . get_option('bwpl_slug') . '-wp-login.php');
+				unlink(bwplCommon::get_home_path() . get_option('bwpl_slug') . '-wp-login.php');
 
 			}
 
@@ -475,48 +427,43 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 		}
 
-		function bwpl_change_wp_redirect_login_url($location, $status) {
+		function bwpl_change_login_url($login_url, $redirect, $force_reauth) {
 
-            if (current_user_can('manage_options') && strpos($location, '/wp-login.php?redirect_to=') !== false && strpos($location, 'action=confirm_admin_email') !== false) {
+            if (is_user_logged_in()) {
 
-    			$location = str_replace('wp-login.php', get_option('bwpl_slug') . '-wp-login.php', $location);
-
-            }
-
-			return $location;
-
-		}
-
-		function bwpl_change_logout_url($login_url) {
-
-			$url = str_replace('wp-login', get_option('bwpl_slug') . '-wp-login', $login_url);
-			return $url;
-
-		}
-
-		function bwpl_reset_logout_url($login_url) {
-
-			$url = str_replace(get_option('bwpl_slug') . '-wp-login', 'wp-login', $login_url);
-			return $url;
-
-		}
-
-		function bwpl_add_plugin_settings_link($links) {
-
-			$settings_links[] = '<a href="' . admin_url('options-permalink.php') . '" title="' . __('Settings', 'block-wp-login') . '">' . __('Settings', 'block-wp-login') . '</a>';
-
-            if (!get_option('bwpl_purchased')) {
-
-                $settings_links[] = '<a href="' . $this->bwpl_upgrade_link . '" title="' . __('Upgrade Block wp-login', 'block-wp-login') . '" style="color: orange; font-weight: bold;">' . __('Upgrade', 'block-wp-login') . '</a>';
-                $settings_links[] = '<a href="' . wp_nonce_url('?activate-bwpl=true', 'bwpl_activate') . '" id="bwpl_activate_upgrade" title="' . __('Activate Upgrade', 'block-wp-login') . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'bwpl_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Upgrade', 'block-wp-login') . '</a>';
-
-            } else {
-
-                $settings_links[] = '<strong style="color: green; display: inline;">' . __('Upgraded', 'block-wp-login') . '</strong>';
+			    $login_url = str_replace('/wp-login.php', '/' . get_option('bwpl_slug') . '-wp-login.php', $login_url);
 
             }
 
-			return array_merge($settings_links, $links);
+			return $login_url;
+
+		}
+
+		function bwpl_change_logout_url($logout_url, $redirect) {
+
+			$logout_url = str_replace('/wp-login.php', '/' . get_option('bwpl_slug') . '-wp-login.php', $logout_url);
+
+			return $logout_url;
+
+		}
+
+        function bwpl_change_logout_redirect($redirect_to, $requested_redirect_to, $user) {
+
+            if ($user->ID) {
+
+			    $redirect_to = str_replace('/wp-login.php', '/' . get_option('bwpl_slug') . '-wp-login.php', $redirect_to);
+
+            }
+
+			return $redirect_to;
+
+        }
+
+		function bwpl_reset_logout_url($logout_url) {
+
+			$logout_url = str_replace('/' . get_option('bwpl_slug') . '-wp-login.php', '/wp-login.php', $logout_url);
+
+			return $logout_url;
 
 		}
 
@@ -587,9 +534,9 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 	}
 
-    if (!class_exists('webdCommon')) {
+    if (!class_exists('bwplCommon')) {
 
-        require_once(dirname(__FILE__) . '/includes/class-webd.php');
+        require_once(dirname(__FILE__) . '/includes/class-bwpl-common.php');
 
     }
 
