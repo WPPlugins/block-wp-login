@@ -1,10 +1,10 @@
 <?php
 /*
- * Version: 1.0.4
+ * Version: 1.1.4
  */
 
- 
- 
+
+
 if (!class_exists('bwplCommon')) {
 
 	class bwplCommon {
@@ -12,10 +12,95 @@ if (!class_exists('bwplCommon')) {
         public static $plugin_name = 'Block wp-login';
         public static $plugin_prefix = 'bwpl';
         public static $plugin_text_domain = 'block-wp-login';
+        public static $plugin_premium_class = 'bwpl_premium_class';
+        public static $plugin_trial = false;
 
 		public static function plugin_version() {
 
             return bwpl_class::$version;
+
+        }
+
+        public static function enqueue_customize_controls_js() {
+
+            wp_enqueue_script(self::$plugin_prefix . '-customize-controls', plugin_dir_url(__FILE__) . 'customize-controls.js', array('jquery', 'customize-controls'), self::plugin_version(), true);
+
+        }
+
+        public static function plugin_name() {
+
+            return self::$plugin_name;
+
+        }
+
+        public static function plugin_prefix() {
+
+            return self::$plugin_prefix;
+
+        }
+
+        public static function plugin_text_domain() {
+
+            return self::$plugin_text_domain;
+
+        }
+
+        public static function support_url() {
+
+            return 'https://wordpress.org/support/plugin/' . self::$plugin_text_domain;
+
+        }
+
+        public static function control_upgrade_text() {
+
+            $upgrade_text = '<a href="' . self::upgrade_link() . '" title="' . __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain) . '">' . __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain) . '</a>';
+
+            if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
+
+                if (!class_exists(self::$plugin_premium_class)) {
+
+                    $upgrade_text .= __(' or ', self::$plugin_text_domain) . '<a href="' . self::premium_link() . '" title="' . __('Download Free Trial', self::$plugin_text_domain) . '">' . __('try the premium plugin', self::$plugin_text_domain) . '</a>';
+
+                }
+
+            }
+
+            return $upgrade_text;
+
+        }
+
+        public static function control_section_description() {
+
+            $default_description = sprintf(wp_kses(__('If you have any requests for new features, please <a href="%s">let us know in the support forum</a>.', self::$plugin_text_domain), array('a' => array('href' => array()))), esc_url(self::support_url()));
+            $upgrade_text = self::control_upgrade_text();
+
+            if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
+
+                if (!class_exists(self::$plugin_premium_class)) {
+
+                    $section_description = '<strong>' . __('For even more options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+
+                } else {
+
+                    $section_description = '<strong>' . __('To keep using premium options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+
+                }
+
+            } else {
+
+                $section_description = $default_description;
+
+            }
+
+            return $section_description;
+
+        }
+
+        public static function control_setting_upgrade_nag() {
+
+            $upgrade_nag = self::control_upgrade_text() . __(' to use this option.', self::$plugin_text_domain);
+
+            return $upgrade_nag;
 
         }
 
@@ -31,9 +116,7 @@ if (!class_exists('bwplCommon')) {
 
 		}
 
-        public static function add_hidden_control($wp_customize, $id, $section, $label = '', $description = '', $priority = 10) {
-
-            if (!self::request_permission()) { $priority = 11; }
+        public static function add_hidden_control($wp_customize, $id, $section, $label = '', $description = '', $priority = 11) {
 
             $wp_customize->add_control($id, array(
                 'label'         => $label,
@@ -66,12 +149,42 @@ if (!class_exists('bwplCommon')) {
 
         }
 
+		public static function sanitize_multiple_options($input, $setting) {
+
+            $valid_input = true;
+
+            if ($input) {
+
+                $input = explode(',', $input);
+
+                $choices = $setting->manager->get_control($setting->id)->choices;
+
+                foreach($input as $value) {
+
+                    if (!array_key_exists($value, $choices)) {
+
+                        $valid_input = false;
+
+                    }
+
+                }
+
+            } else {
+
+                $input = array('empty');
+
+            }
+
+            return ($valid_input ? $input : $setting->default);
+
+        }
+
 		public static function generate_css($selector, $style, $mod_name, $prefix = '', $postfix = '', $value = '') {
 
             $generated_css = '';
             $mod = get_theme_mod($mod_name);
 
-            if ($mod && $value == '') {
+            if ($mod && $value === '') {
 
                 $generated_css = sprintf('%s { %s: %s; }', $selector, $style, $prefix.$mod.$postfix);
                 echo $generated_css;
@@ -91,7 +204,13 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function plugin_action_links($settings_link) {
+        public static function premium_link() {
+
+            return 'https://webd.uk/downloads/';
+
+        }
+
+        public static function plugin_action_links($settings_link, $premium = false) {
 
             $settings_links = array();
 
@@ -99,12 +218,29 @@ if (!class_exists('bwplCommon')) {
 
             if (!get_option(self::$plugin_prefix . '_purchased')) {
 
-                $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . __('Upgrade ' . self::$plugin_name, self::$plugin_text_domain) . '" style="color: orange; font-weight: bold;">' . __('Upgrade', self::$plugin_text_domain) . '</a>';
-                $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . __('Activate Upgrade', self::$plugin_text_domain) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Upgrade', self::$plugin_text_domain) . '</a>';
+                if ($premium) {
 
-            } else {
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . __('Buy ' . self::$plugin_name, self::$plugin_text_domain) . ' Premium" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
 
-                $settings_links[] = '<strong style="color: green; display: inline;">' . __('Upgraded', self::$plugin_text_domain) . '</strong>';
+                } else {
+
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . __('Upgrade to ' . self::$plugin_name, self::$plugin_text_domain) . ' Premium" style="color: orange; font-weight: bold;">' . __('Upgrade', self::$plugin_text_domain) . '</a>';
+
+                }
+
+                if ($premium) {
+
+                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . __('Activate Premium', self::$plugin_text_domain) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', self::$plugin_text_domain) . '</a>';
+
+                } elseif (self::$plugin_trial && !is_plugin_active(self::$plugin_text_domain . '-premium/' . self::$plugin_text_domain . '-premium.php')) {
+
+                    $settings_links[] = '<a href="' . self::premium_link() . '" title="' . __('Try ' . self::$plugin_name . ' Premium', self::$plugin_text_domain) . '">' . __('Download Trial', self::$plugin_text_domain) . '</a>';
+
+                }
+
+            } elseif ($premium) {
+
+                $settings_links[] = '<strong style="color: green; display: inline;">' . __('Purchase Confirmed', self::$plugin_text_domain) . '</strong>';
 
             }
 
@@ -112,236 +248,93 @@ if (!class_exists('bwplCommon')) {
 
 		}
 
-		public static function start_trial() {
+        public static function ajax_notice_handler() {
 
-        	if (!get_option(self::$plugin_prefix . '_trial_date') && check_admin_referer(self::$plugin_prefix . '_start_trial') && current_user_can('manage_options')) {
-
-                update_option(self::$plugin_prefix . '_trial_date', time());
-                add_action('admin_notices', array(get_called_class(), 'trial_started_notice'));
-
-        	}
+            check_ajax_referer(self::$plugin_prefix . '-ajax-nonce');
+            update_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', self::plugin_version());
 
         }
 
-		public static function trial_started_notice() {
+        public static function admin_notices() {
 
-?>
-<div class="notice notice-info">
-<p><strong><?= __(self::$plugin_name . ' Trial Started', self::$plugin_text_domain); ?></strong><br />
-<?= __('Your free 7 day trial of ' . self::$plugin_name . ' has started.', self::$plugin_text_domain); ?></p>
-</div>
-<?php
-
-        }
-
-		public static function activate_upgrade() {
-
-        	if (check_admin_referer(self::$plugin_prefix . '_activate') && current_user_can('manage_options')) {
-
-                $http_url = 'https://webd.uk/activate/';
-                $http_args = array(
-                    'timeout' => 15,
-                    'body' => array(
-                        'url' => ((isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST']),
-                        'plugin' => self::$plugin_text_domain
-                    )
-                );
-                $request = wp_remote_post($http_url, $http_args);
-
-                if (is_wp_error($request)) {
-
-					delete_option(self::$plugin_prefix . '_purchased');
-                    add_action('admin_notices', array(get_called_class(), 'activation_cannot_connect_notice'));
-
-                } elseif (isset($request['body']) && $request['body'] == 'True') {
-
-					update_option(self::$plugin_prefix . '_purchased', true);
-                    add_action('admin_notices', array(get_called_class(), 'activation_success_notice'));
-
-				} else {
-
-					delete_option(self::$plugin_prefix . '_purchased');
-                    add_action('admin_notices', array(get_called_class(), 'activation_failed_notice'));
-
-				}
-
-        	}
-
-        }
-
-		public static function activation_cannot_connect_notice() {
-
-?>
-<div class="notice notice-error">
-<p><strong><?= __(self::$plugin_name . ' Upgrade Activation Error', self::$plugin_text_domain); ?></strong><br />
-<?= __('The upgrade has failed because your website cannot connect to webd.uk to confirm your purchase. Please contact your Service provider to ask them to unblock webd.uk and if they cannot help you please contact us so we can investigate further.', self::$plugin_text_domain); ?></p>
-</div>
-<?php
-
-        }
-
-		public static function activation_failed_notice() {
+            if (get_option(self::$plugin_prefix . '_purchased') && !class_exists(self::$plugin_premium_class) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
 
-<div class="notice notice-error">
-<p><strong><?= __(self::$plugin_name . ' Upgrade Activation Error', self::$plugin_text_domain); ?></strong><br />
-<?= sprintf(wp_kses(__('Please <a href="%s">purchase an upgrade</a> first. If you have already purchased an upgrade for this plugin, please contact us so we can investigate the issue.', self::$plugin_text_domain), array('a' => array('href' => array()))), esc_url(self::upgrade_link())); ?></p>
+<div class="notice notice-error is-dismissible <?= self::$plugin_prefix; ?>-notice">
+
+<p><strong><?php _e(self::$plugin_name, self::$plugin_text_domain); ?></strong><br />
+<?php _e('In order to use the premium options of this plugin, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
+
+<p><a href="<?= self::premium_link(); ?>" title="<?= __('Download ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Download ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?></a></p>
+
 </div>
+
+<script type="text/javascript">
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+	    jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+    	});
+    });
+</script>
 
 <?php
 
-        }
-
-		public static function activation_success_notice() {
+            } elseif (!class_exists(self::$plugin_premium_class) && time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
-<div class="notice notice-info">
-<p><strong><?= __(self::$plugin_name . ' Activation Successful', self::$plugin_text_domain); ?></strong><br />
-<?= __('Thank you for purchasing ' . self::$plugin_name . '. The plugin purchase has been activated successfully.', self::$plugin_text_domain); ?></p>
-</div>
+
+<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
+
+<p><strong><?php _e('Thank you for using ' . self::$plugin_name . ' plugin', self::$plugin_text_domain); ?></strong><br />
 <?php
 
-        }
+                if (self::$plugin_trial == true) {
 
-		public static function schedule_check() {
-
-            if (get_option(self::$plugin_prefix . '_purchased') && (get_option(self::$plugin_prefix . '_check') != md5($_SERVER['HTTP_HOST'] . self::plugin_version()))) {
-
-    			delete_option(self::$plugin_prefix . '_check');
-                $client_host = $_SERVER['HTTP_HOST'];
-                $client_host = preg_replace('#^www.#', '', $client_host);
-                $client_host = preg_replace('#^test.#', '', $client_host);
-                $client_host = preg_replace('#^dev.#', '', $client_host);
-
-                if (strpos($client_host, ':')) {
-
-                    $client_host = substr($client_host, 0, strpos($client_host, ':'));
-
-                }
-
-                if (filter_var($client_host, FILTER_VALIDATE_IP) || $client_host == 'localhost') {
-
-                    update_option(self::$plugin_prefix . '_check', md5($_SERVER['HTTP_HOST'] . self::plugin_version()));
-
-                }
-
-                if (!get_option(self::$plugin_prefix . '_check')) {
-   
-                    if (!wp_next_scheduled(self::$plugin_prefix . '_check')) {
-
-                        wp_schedule_event(time()+3600, 'daily', self::$plugin_prefix . '_check');
-
-                    } 
-    
-                }
-
-            }
-
-		}
-
-		public static function scheduled_check() {
-
-            if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST']) {
-
-                $http_url = 'https://webd.uk/activate/';
-                $http_args = array(
-                    'timeout' => 15,
-                    'body' => array(
-                        'url' => ((isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST']),
-                        'plugin' => self::$plugin_text_domain,
-                        'check' => true
-                    )
-                );
-                $request = wp_remote_post($http_url, $http_args);
-
-                if (!is_wp_error($request) && isset($request['body']) && $request['body'] == 'True') {
-
-                    update_option(self::$plugin_prefix . '_check', md5($_SERVER['HTTP_HOST'] . self::plugin_version()));
-                    wp_clear_scheduled_hook(self::$plugin_prefix . '_check');
-
-    			} elseif (!is_wp_error($request) && isset($request['body']) && $request['body'] == 'False') {
-
-    				delete_option(self::$plugin_prefix . '_purchased');
-                    update_option(self::$plugin_prefix . '_trial_date', time()-604800);
-                    wp_clear_scheduled_hook(self::$plugin_prefix . '_check');
-
-    			}
-
-            }
-
-        }
-
-		public static function request_permission($front_end = false) {
-
-            $bd = array(
-                'b5b2582c9b15de9fb1ea461ba04566df',
-                '8eb9de4da959af9e2824d82e709cabdb',
-                '8754368c70b789c16f13f41c9039664f',
-                '77d451d5cab197f97c1689d81291aefb',
-                'e991e11370d904a93ed4d29c716574ec',
-                'ffb1918eace707285429a2b5e1265945',
-                'fc034647d53e106bc1c365d731c04c02',
-                '2aec02b389034af017db3abdceca1d28',
-                'b9adca005e8a4fcfb5fdf456864b3316',
-                'e7854343aac96885d2e84fa1ee3e9b0c',
-                'dbada7d7ae47af3f1f809fc93c557e06',
-                '29e110922e3ce3a423f69ef79be8e8f9',
-                'b4f05b6a5ea56ac7f793c6533a10205c',
-                '50044561a91276fd135facc1870cbade',
-                'a57efea9a91ad50aebcafd759ca8d6ea',
-                'f517f5fa5502d4eb5ff3ecd6336f92b1',
-                'ee53588f778ce8d7a427bc6bd0f4ac11',
-                '4438f3ec1a6b75950fba6440bf711dad',
-                '32a49088d454409a95ddbedb161a9628',
-                '3085724c1b30e19c5807e129e9811e91',
-                '4e67f85eab9e901900bea8509edbdec8',
-                '693c9fbc41dfbee4519286f463eb4011',
-                '061317215c2ea0303f2d672233d77be3',
-                'fa51e5e1c1d0097322c494a7f24dce00'
-            );
-
-            if (isset($_SERVER['HTTP_HOST']) && in_array(md5($_SERVER['HTTP_HOST']), $bd)) {
-
-                return false;
-
-            }
-
-            if ((get_option(self::$plugin_prefix . '_trial_date') && time() < (strtotime('+1 week', get_option(self::$plugin_prefix . '_trial_date')))) || get_option(self::$plugin_prefix . '_purchased')) {
-
-                return true;
-
-            } elseif (!$front_end) {
-
-                $current_user = wp_get_current_user();
-
-                $gd = array(
-                    'e37ed9994bc1790ed0e0ca45906d8401',
-                    '4b3c2ad1c75cbf2f6c17fa6c6abc7d78',
-                    '700c909af8c216b8df4a83db0c154219'
-                );
-
-                if (in_array(md5(substr(strrchr($current_user->user_email, "@"), 1)), $gd)) {
-
-                    return true;
+                    _e('Would you like to try even more features? Download your 7 day free trial now!', self::$plugin_text_domain); 
 
                 } else {
 
-                    return false;
+                    _e('Upgrade to ' . self::$plugin_name . ' Premium to enable more options and features and contribute to the further development of this plugin.', self::$plugin_text_domain);
 
                 }
 
-            } else {
+?></p>
 
-                if (get_option(self::$plugin_prefix . '_trial_date')) {
+<p><?php
 
-                    return false;
+                if (self::$plugin_trial == true) {
 
-                } else {
+?>
 
-                    return true;
+<a href="<?= self::premium_link(); ?>" title="<?= __('Try ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Try ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?></a>
+
+<?php
 
                 }
+
+?>
+<a href="<?= self::upgrade_link(); ?>" title="<?= __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?></a></p>
+
+</div>
+
+<script type="text/javascript">
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+	    jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+    	});
+    });
+</script>
+
+<?php
 
             }
 
@@ -351,4 +344,69 @@ if (!class_exists('bwplCommon')) {
 
 }
 
+if (!function_exists('webd_customize_register')) {
+
+	function webd_customize_register($wp_customize) {
+
+		if (!class_exists('webd_Customize_Control_Checkbox_Multiple')) {
+
+		    class webd_Customize_Control_Checkbox_Multiple extends WP_Customize_Control {
+
+		        public $type = 'checkbox-multiple';
+
+		        public function render_content() {
+
+		            if ($this->choices) {
+
+		                if ($this->label) {
+
+?>
+<span class="customize-control-title"><?= esc_html($this->label); ?></span>
+<?php
+
+		                }
+
+		                if ($this->description) {
+
+?>
+<span class="description customize-control-description"><?= $this->description; ?></span>
+<?php
+
+		                }
+
+		                $multi_values = !is_array($this->value()) ? explode(',', $this->value()) : $this->value();
+
+?>
+<ul>
+<?php
+
+		                foreach ($this->choices as $value => $label) {
+
+?>
+    <li>
+        <label>
+            <input type="checkbox" value="<?= esc_attr($value); ?>" <?php checked(in_array($value, $multi_values)); ?> /><?= esc_html($label); ?>
+        </label>
+    </li>
+<?php
+
+		                }
+
+?>
+        </ul>
+        <input type="hidden" <?php $this->link(); ?> value="<?= esc_attr(implode(',', $multi_values)); ?>" />
+<?php
+
+		            }
+
+		        }
+
+		    }
+
+		}
+
+	}
+
+}
+	
 ?>

@@ -3,8 +3,8 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/block-wp-login-upgrade/
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 5.3
-Stable tag: 1.3.7
+Tested up to: 5.4
+Stable tag: 1.3.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,9 +15,8 @@ This plugin completely blocks access to wp-login.php and creates a new secret lo
 
 This plugin does the following:
 
-1) Locates wp-login.php in your WordPress installation and duplicates it
-2) Locates .htaccess and inserts lines to block the default wp-login.php and creates a new secret address to use for legitimate login
-3) Allows you to reduce load on the server by optionally blocking admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt
+- Locates wp-login.php in your WordPress installation and duplicates it
+- Locates .htaccess and inserts lines to block the default wp-login.php and creates a new secret address to use for legitimate login
 
 When installed your server will return “403 Forbidden“ when attempts are made to access the default wp-login.php file. This has two benefits; it prevents hackers from using brute force methods to hack your website and it reduces the load on the server when such brute force attacks are launched on your site as WordPress isn't run at all.
 
@@ -30,7 +29,6 @@ Easily prevent access to the default wp-login.php file:
 3) Once activated, visit “Settings - Permalinks” in the admin menu.
 4) At the bottom of the page tick the box next to “Block wp-login”
 5) Make sure you make a note of the new address you will need to use to sign in and confirm
-6) Choose if you would also like to block admin-ajax.php, wp-cron.php, xmlrpc.php and robots.txt
 6) Save the settings
 
 Although this plugin now detects when Wordpress has been upgraded and re-installs itself, when upgrading Wordpress core, you should still make sure you deactivate this plugin first.
@@ -40,19 +38,10 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 * What is /wp-login.php ?
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
-* What is /wp-admin/admin-ajax.php ?
-This is a WordPress core feature which is used to provide functionality to the control panel when things need to happen without you leaving the current page. Features include (but are not limited to) automatic saving of posts, updating of plugins on the plugin page and viewing of the media library when adding media to a page. Some WordPress Themes and Plugins also make use of this script so you should thoroughly test your site if you decide to block admin-ajax.php.
-
-* What is /wp-cron.php ?
-This is a WordPress core feature which is used to perform scheduled tasks in the background. Tasks include (but are not limited to) scheduling of posts to go live in the future and automatic updates of the WordPress core. If you’re not too bothered about scheduled posts and you manually keep your WordPress core up-to-date, you can probably block this script however, popular plugins like Wordfence make use of it to keep an eye on your website and inform you when things need attention.
-
-* What is /xmlrpc.php ?
-This is a WordPress core feature which allows users to publish to their WordPress website remotely. This feature has been abused in the past and has been used to brute force admin passwords. If you don’t use another program to publish content to your WordPress website then we believe you should block this script.
-
-* What is /robots.txt ?
-This file tells search engines what can and can’t be crawled and indexed from your website. So excessive hits to this file are quite normal but can be very detrimental to the load on your server if the file doesn’t exist. Why? Because WordPress will create an automatic version of this file which fires up the entire WordPress core to in turn serve a very small file. So, if you don’t have a robots.txt file, you may as well block access to it.
-
 == Changelog ==
+
+= 1.3.8 =
+* Removed functionality now dealt with by Deny All Firewall
 
 = 1.3.7 =
 * Yet more fixes for compatibility with Wordpress 5.3
@@ -134,5 +123,5 @@ This file tells search engines what can and can’t be crawled and indexed from 
 
 == Upgrade Notice ==
 
-= 1.3.7 =
-* Yet more fixes for compatibility with Wordpress 5.3
+= 1.3.8 =
+* Removed functionality now dealt with by Deny All Firewall

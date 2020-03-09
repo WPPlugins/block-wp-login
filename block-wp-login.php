@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.3.7
+ * Version: 1.3.8
  * Plugin URI: https://webd.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: webd.uk
@@ -21,14 +21,11 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.3.7';
+        public static $version = '1.3.8';
 
 		private $bwpl_new_slug = '';
 
 		function __construct() {
-
-            add_action('admin_notices', array($this, 'bwpl_admin_notice'));
-            add_action('wp_ajax_dismiss_bwpl_notice_handler', array($this, 'bwpl_ajax_notice_handler'));
 
 	        add_action('admin_init', array($this, 'bwpl_configure_slug'));
             register_deactivation_hook(__FILE__, array($this, 'bwpl_uninstall'));
@@ -55,18 +52,11 @@ if (!class_exists('bwpl_class')) {
 
             if (is_admin()) {
 
-                if (isset($_GET['activate-bwpl']) && $_GET['activate-bwpl'] == 'true') {
-
-                    add_action('init', 'bwplCommon::activate_upgrade');
-
-                }
-
                 add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'bwpl_add_plugin_action_links'));
+                add_action('admin_notices', 'bwplCommon::admin_notices');
+                add_action('wp_ajax_dismiss_bwpl_notice_handler', 'bwplCommon::ajax_notice_handler');
 
             }
-
-            add_action('init', 'bwplCommon::schedule_check');
-            add_action('sidemenu_check', 'bwplCommon::scheduled_check');
 
 		}
 
@@ -78,72 +68,11 @@ if (!class_exists('bwpl_class')) {
 
 		}
 
-        function bwpl_admin_notice() {
-
-            if (!get_option('bwpl_purchased') && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != bwplCommon::plugin_version() && current_user_can('manage_options')) {
-
-                if (time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', true) != bwplCommon::plugin_version()) {
-
-?>
-
-<div class="notice notice-info is-dismissible bwpl-notice">
-
-<p><strong><?php _e('Thank you for using Block wp-login plugin', 'block-wp-login'); ?></strong><br />
-<?php _e('Would you like to choose your own private login address? Please consider upgrading this plugin (for just &pound;9.99) to help support its continued development ...', 'block-wp-login'); ?></p>
-
-<p><a href="<?= bwplCommon::upgrade_link(); ?>" title="<?= __('Upgrade Block wp-login', 'block-wp-login'); ?>" class="button-primary"><?= __('Upgrade Block wp-login', 'block-wp-login'); ?></a></p>
-
-</div>
-
-<script type="text/javascript">
-
-    jQuery(document).on('click', '.bwpl-notice .notice-dismiss', function() {
-
-	    jQuery.ajax({
-
-    	    url: ajaxurl,
-    	    data: {
-
-        		action: 'dismiss_bwpl_notice_handler',
-        		security: '<?= wp_create_nonce('bwpl-ajax-nonce'); ?>'
-
-    	    }
-
-    	});
-
-    });
-
-</script>
-
-<?php
-
-                }
-
-            }
-
-        }
-
-        function bwpl_ajax_notice_handler() {
-
-            check_ajax_referer('bwpl-ajax-nonce','security');
-
-            if (current_user_can('manage_options')) {
-
-                update_user_meta(get_current_user_id(), 'bwpl-notice-dismissed', bwplCommon::plugin_version());
-
-            }
-
-        }
-
 		function bwpl_configure_slug() {
 
 			if (isset($_POST['bwpl_nonce']) && wp_verify_nonce($_POST['bwpl_nonce'], 'bwpl_slug_change') && isset($_POST['bwpl_slug']) && current_user_can('manage_options')) {
 
 				$this->bwpl_new_slug = trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_slug'])));
-				update_option('bwpl_ajax', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_ajax']))));
-				update_option('bwpl_cron', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_cron']))));
-				update_option('bwpl_xmlrpc', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_xmlrpc']))));
-				update_option('bwpl_robots', trim(sanitize_key(wp_strip_all_tags($_POST['bwpl_robots']))));
 
 				if ($this->bwpl_new_slug == '') {
 
@@ -209,7 +138,7 @@ if (!class_exists('bwpl_class')) {
 			if (get_option('bwpl_purchased')) {
 
 				?>
-				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>" onkeydown="if (this.value != '') { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_robots').disabled=true; }" /> <a href="https://webd.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
+				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>" /> <a href="https://webd.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
 				<?php
 
 			} else {
@@ -230,7 +159,8 @@ if (!class_exists('bwpl_class')) {
 
 ?>
 
-				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login'); ?> <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } } if (this.checked) { document.getElementById('bwpl_ajax').disabled=false; document.getElementById('bwpl_cron').disabled=false; document.getElementById('bwpl_xmlrpc').disabled=false; document.getElementById('bwpl_robots').disabled=false; } else { document.getElementById('bwpl_ajax').disabled=true; document.getElementById('bwpl_ajax').checked=false; document.getElementById('bwpl_cron').disabled=true; document.getElementById('bwpl_cron').checked=false; document.getElementById('bwpl_xmlrpc').disabled=true; document.getElementById('bwpl_xmlrpc').checked=false; document.getElementById('bwpl_robots').disabled=true; document.getElementById('bwpl_robots').checked=false; }" /> <a href="https://webd.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
+				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="
+				if (this.checked) { if (!confirm('<?php _e('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login'); ?> <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } }" /> <?= __('Enable Block wp-login', 'block-wp-login'); ?>
 
 				<p><a href="<?= bwplCommon::upgrade_link(); ?>" title="<?php _e('Upgrade Block wp-login', 'block-wp-login'); ?>"><?php _e('Upgrade now for &pound;9.99 to choose your own login address', 'block-wp-login'); ?></a>.</p>
 
@@ -246,14 +176,10 @@ if (!class_exists('bwpl_class')) {
 					echo get_site_url(null, (get_option('bwpl_slug') . '/'));
 				} ?></p>
 				<p><strong><?= __('Please Note', 'block-wp-login'); ?>:</strong> <?php printf(
-            __('The following options are due to be removed on the next plugin update as they are now covered by our new plugin "%s".', 'block-wp-login'),
-            '<a href="' . admin_url('plugin-install.php?s=deny-all-firewall&tab=search&type=term') . '" title="' . __('Deny All Firewall', 'block-wp-login') . '">' . __('Deny All Firewall', 'block-wp-login') . '</a>'
+            __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
+            '<a href="' . esc_url(add_query_arg(array('s' => 'deny-all-firewall+genuine', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))) . '" title="' . __('Deny All Firewall', 'block-wp-login') . '">' . __('Deny All Firewall', 'block-wp-login') . '</a>'
         ); ?></p>
-				<p><input type="hidden" name="bwpl_ajax" value="" /><input id="bwpl_ajax" name="bwpl_ajax" type="checkbox" value="true"<?php if (get_option('bwpl_ajax') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block admin-ajax.php (except from /wp-admin/)', 'block-wp-login'); ?> <a href="https://webd.uk/block-wp-login/#admin-ajax" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
-				<input type="hidden" name="bwpl_cron" value="" /><input id="bwpl_cron" name="bwpl_cron" type="checkbox" value="true"<?php if (get_option('bwpl_cron') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! Blocking wp-cron.php will stop posting of scheduled posts as well other Wordpress core features.', 'block-wp-login'); ?>')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block wp-cron.php', 'block-wp-login'); ?> <a href="https://webd.uk/block-wp-login/#wp-cron" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
-				<input type="hidden" name="bwpl_xmlrpc" value="" /><input id="bwpl_xmlrpc" name="bwpl_xmlrpc" type="checkbox" value="true"<?php if (get_option('bwpl_xmlrpc') != '') { echo(' checked'); } ?> onchange="if (this.checked) { if (!confirm('<?php _e('WARNING! Blocking xmlrpc.php will stop posting by remote clients as well other features.', 'block-wp-login'); ?>')) { this.checked = false; } }"<?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block xmlrpc.php', 'block-wp-login'); ?> <a href="https://webd.uk/block-wp-login/#xmlrpc" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a><br />
-				<input type="hidden" name="bwpl_robots" value="" /><input id="bwpl_robots" name="bwpl_robots" type="checkbox" value="true"<?php if (get_option('bwpl_robots') != '') { echo(' checked'); } ?><?php if (get_option('bwpl_slug') == '') { echo(' disabled'); } ?> /> <?php _e('Block robots.txt', 'block-wp-login'); ?> <a href="https://webd.uk/block-wp-login/#robots" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a></p>
-				<?php
+<?php
 
 		}
 
@@ -312,17 +238,6 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 ";
 
 						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "\" - [F]\n";
-
-						if (get_option('bwpl_ajax') == 'true') {
-
-							$newdata .= 'RewriteCond %{HTTP_REFERER} !^' . str_replace('.', '\.', admin_url()) . " [NC]\n";
-							$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(admin_url('admin-ajax.php', 'relative'), 1)) . "\" - [F]\n";
-
-						}
-
-						if (get_option('bwpl_cron') == 'true') { $newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-cron.php', 'relative'), 1)) . "\" - [F]\n"; }
-						if (get_option('bwpl_xmlrpc') == 'true') { $newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('xmlrpc.php', 'relative'), 1)) . "\" - [F]\n"; }
-						if (get_option('bwpl_robots') == 'true') { $newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('robots.txt', 'relative'), 1)) . "\" - [F]\n"; }
 						$newdata .= "RewriteRule \"^$this->bwpl_new_slug/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]\n";
 						$newdata .= "</IfModule>\n";
 						$newdata .= "# END BlockWPLogin\n\n";
@@ -425,6 +340,30 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 			}
 
 			update_option('bwpl_slug', '');
+
+                $daf_options = get_option('daf_options');
+
+                if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
+
+                    global $daf;
+
+                    if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
+
+                        $daf_htaccess = $daf->daf_create_htaccess();
+
+                        if ($daf_htaccess) {
+
+                            if ($daf->daf_remove_rules()) {
+
+                                $daf->daf_inject_rules($daf_htaccess);
+
+                            }
+
+            			}
+
+                    }
+
+                }
 
 		}
 
