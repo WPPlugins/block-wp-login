@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.1.4
+ * Version: 1.1.6
  */
 
 
@@ -23,7 +23,7 @@ if (!class_exists('bwplCommon')) {
 
         public static function enqueue_customize_controls_js() {
 
-            wp_enqueue_script(self::$plugin_prefix . '-customize-controls', plugin_dir_url(__FILE__) . 'customize-controls.js', array('jquery', 'customize-controls'), self::plugin_version(), true);
+            wp_enqueue_script('webd-customize-controls', plugin_dir_url(__FILE__) . 'customize-controls.js', array('jquery', 'customize-controls'), self::plugin_version(), true);
 
         }
 
@@ -72,7 +72,8 @@ if (!class_exists('bwplCommon')) {
         public static function control_section_description() {
 
             $default_description = sprintf(wp_kses(__('If you have any requests for new features, please <a href="%s">let us know in the support forum</a>.', self::$plugin_text_domain), array('a' => array('href' => array()))), esc_url(self::support_url()));
-            $upgrade_text = self::control_upgrade_text();
+
+            $upgrade_text = self::control_upgrade_text() . '.';
 
             if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
 
@@ -89,6 +90,30 @@ if (!class_exists('bwplCommon')) {
             } else {
 
                 $section_description = $default_description;
+
+            }
+
+            if (!class_exists('reset_customizer_class')) {
+
+                $section_description .= ' ' . sprintf(
+                    wp_kses(
+                        __(
+                            '<strong>To reset this section of options to default settings</strong> without affecting other sections in the customizer, install <a href="%s">Reset Customizer</a>.',
+                            'options-for-twenty-twenty'
+                        ),
+                        array('strong' => array(), 'a' => array('href' => array(), 'class' => array()))
+                    ),
+                    esc_url(
+                        add_query_arg(
+                            array(
+                                's' => 'reset+customizer+json+button+section+restore+deleted+publish+saved+injected',
+                                'tab' => 'search',
+                                'type' => 'term'
+                            ),
+                            self_admin_url('plugin-install.php')
+                        )
+                    )
+                );
 
             }
 
@@ -264,7 +289,7 @@ if (!class_exists('bwplCommon')) {
 <div class="notice notice-error is-dismissible <?= self::$plugin_prefix; ?>-notice">
 
 <p><strong><?php _e(self::$plugin_name, self::$plugin_text_domain); ?></strong><br />
-<?php _e('In order to use the premium options of this plugin, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
+<?php _e('In order to use the premium features, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
 
 <p><a href="<?= self::premium_link(); ?>" title="<?= __('Download ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Download ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?></a></p>
 

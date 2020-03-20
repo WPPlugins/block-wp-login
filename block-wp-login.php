@@ -1,10 +1,10 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.3.8
+ * Version: 1.3.9
  * Plugin URI: https://webd.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
- * Author: webd.uk
+ * Author: Webd Ltd
  * Author URI: https://webd.uk
  * Text Domain: block-wp-login
  */
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.3.8';
+        public static $version = '1.3.9';
 
 		private $bwpl_new_slug = '';
 
@@ -341,29 +341,29 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 			update_option('bwpl_slug', '');
 
-                $daf_options = get_option('daf_options');
+            $daf_options = get_option('daf_options');
 
-                if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
+            if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
 
-                    global $daf;
+                global $daf;
 
-                    if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
+                if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
 
-                        $daf_htaccess = $daf->daf_create_htaccess();
+                    $daf_htaccess = $daf->daf_create_htaccess();
 
-                        if ($daf_htaccess) {
+                    if ($daf_htaccess) {
 
-                            if ($daf->daf_remove_rules()) {
+                        if ($daf->daf_remove_rules()) {
 
-                                $daf->daf_inject_rules($daf_htaccess);
+                            $daf->daf_inject_rules($daf_htaccess);
 
-                            }
+                        }
 
-            			}
-
-                    }
+        			}
 
                 }
+
+            }
 
 		}
 
@@ -481,6 +481,29 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 			$this->bwpl_new_slug = $bwpl_old_slug;
 			$this->bwpl_install(true);
 			update_option('bwpl_slug', $bwpl_old_slug);
+            $daf_options = get_option('daf_options');
+
+            if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
+
+                global $daf;
+
+                if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
+
+                    $daf_htaccess = $daf->daf_create_htaccess();
+
+                    if ($daf_htaccess) {
+
+                        if ($daf->daf_remove_rules()) {
+
+                            $daf->daf_inject_rules($daf_htaccess);
+
+                        }
+
+        			}
+
+                }
+
+            }
 
 		}
 
