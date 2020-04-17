@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.3.9
+ * Version: 1.4.0
  * Plugin URI: https://webd.uk/block-wp-login/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.3.9';
+        public static $version = '1.4.0';
 
 		private $bwpl_new_slug = '';
 
@@ -135,51 +135,57 @@ if (!class_exists('bwpl_class')) {
 
             wp_nonce_field('bwpl_slug_change', 'bwpl_nonce');
 
-			if (get_option('bwpl_purchased')) {
+			$characters = 'abcdefghijklmnopqrstuvwxyz';
+			$randomString = '';
 
-				?>
-				<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>" /> <a href="https://webd.uk/block-wp-login/#wp-login" class="dashicons-before dashicons-editor-help" style="text-decoration: none;"></a>
-				<?php
+			for ($i = 0; $i < 8; $i++) {
 
-			} else {
-
-				if (get_option('bwpl_slug') == '') {
-
-					$characters = 'abcdefghijklmnopqrstuvwxyz';
-					$randomString = '';
-					for ($i = 0; $i < 8; $i++) {
-						$randomString .= $characters[rand(0, strlen($characters) - 1)];
-					}
-
-				} else {
-
-					$randomString = get_option('bwpl_slug');
-
-				}
-
-?>
-
-				<input type="hidden" name="bwpl_slug" value="" /><input id="bwpl_slug" name="bwpl_slug" type="checkbox" value="<?php echo $randomString; ?>"<?php if (get_option('bwpl_slug') != '') { echo(' checked'); } ?> onchange="
-				if (this.checked) { if (!confirm('<?php _e('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login'); ?> <?php echo get_site_url(null, ($randomString . '/')); ?>')) { this.checked = false; } }" /> <?= __('Enable Block wp-login', 'block-wp-login'); ?>
-
-				<p><a href="<?= bwplCommon::upgrade_link(); ?>" title="<?php _e('Upgrade Block wp-login', 'block-wp-login'); ?>"><?php _e('Upgrade now for &pound;9.99 to choose your own login address', 'block-wp-login'); ?></a>.</p>
-
-<?php
+				$randomString .= $characters[rand(0, strlen($characters) - 1)];
 
 			}
 
-				?>
-                <p><strong><?php _e('Current Login URL', 'block-wp-login'); ?>:</strong> <?php
-				if (get_option('bwpl_slug') == '') {
-					echo get_site_url(null, 'wp-login.php');
-				} else {
-					echo get_site_url(null, (get_option('bwpl_slug') . '/'));
-				} ?></p>
-				<p><strong><?= __('Please Note', 'block-wp-login'); ?>:</strong> <?php printf(
-            __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
-            '<a href="' . esc_url(add_query_arg(array('s' => 'deny-all-firewall+genuine', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))) . '" title="' . __('Deny All Firewall', 'block-wp-login') . '">' . __('Deny All Firewall', 'block-wp-login') . '</a>'
-        ); ?></p>
+?>
+<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?= get_option('bwpl_slug'); ?>" />
+
+<script type="text/javascript">
+jQuery('#bwpl_slug').change(function() {
+    jQuery(this).val(jQuery(this).val().toLowerCase().replace(/[^a-z0-9]+/g,''));
+    if (jQuery(this).val().length !== 0) {
+        alert(<?= json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + jQuery(this).val() + '/');
+    }
+});
+</script>
+
+<p>To change your Wordpress login address, enter your chosen slug above. Leave it blank to enable the default login address.</p>
+
+<p><strong><?php _e('Current Login URL', 'block-wp-login'); ?>:</strong> <?php
+
+			if (get_option('bwpl_slug') == '') {
+
+				echo get_site_url(null, 'wp-login.php');
+
+			} else {
+
+				echo get_site_url(null, (get_option('bwpl_slug') . '/'));
+
+			} ?></p>
+
 <?php
+
+            if (!class_exists('daf_class')) {
+
+?>
+<p><strong><?= __('Please Note', 'block-wp-login'); ?>:</strong> <?php
+
+                printf(
+                    __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
+                    '<a href="' . esc_url(add_query_arg(array('s' => 'deny-all-firewall+genuine', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))) . '" title="' . __('Deny All Firewall', 'block-wp-login') . '">' . __('Deny All Firewall', 'block-wp-login') . '</a>'
+                );
+
+?></p>
+<?php
+
+            }
 
 		}
 

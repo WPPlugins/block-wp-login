@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.1.6
+ * Version: 1.1.7
  */
 
 
@@ -12,7 +12,7 @@ if (!class_exists('bwplCommon')) {
         public static $plugin_name = 'Block wp-login';
         public static $plugin_prefix = 'bwpl';
         public static $plugin_text_domain = 'block-wp-login';
-        public static $plugin_premium_class = 'bwpl_premium_class';
+        public static $plugin_premium_class = '';
         public static $plugin_trial = false;
 
 		public static function plugin_version() {
@@ -225,7 +225,7 @@ if (!class_exists('bwplCommon')) {
 
         public static function upgrade_link() {
 
-            return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-upgrade/');
+            return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-' . (self::$plugin_premium_class ? 'upgrade' : 'donation') . '/');
 
         }
 
@@ -249,7 +249,7 @@ if (!class_exists('bwplCommon')) {
 
                 } else {
 
-                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . __('Upgrade to ' . self::$plugin_name, self::$plugin_text_domain) . ' Premium" style="color: orange; font-weight: bold;">' . __('Upgrade', self::$plugin_text_domain) . '</a>';
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . __('Upgrade to ' . self::$plugin_name, self::$plugin_text_domain) . ' Premium" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Donate', self::$plugin_text_domain)) . '</a>';
 
                 }
 
@@ -276,13 +276,26 @@ if (!class_exists('bwplCommon')) {
         public static function ajax_notice_handler() {
 
             check_ajax_referer(self::$plugin_prefix . '-ajax-nonce');
-            update_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', self::plugin_version());
+
+            if (current_user_can('manage_options')) {
+
+                update_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', self::plugin_version());
+
+                if (isset($_REQUEST['donated']) && $_REQUEST['donated'] == 'true') {
+
+    				update_option(self::$plugin_prefix . '_donated', true);
+
+                }
+
+            }
 
         }
 
         public static function admin_notices() {
 
-            if (get_option(self::$plugin_prefix . '_purchased') && !class_exists(self::$plugin_premium_class) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
+            if (self::$plugin_premium_class) {
+
+                if (get_option(self::$plugin_prefix . '_purchased') && !class_exists(self::$plugin_premium_class) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
 
@@ -309,30 +322,30 @@ if (!class_exists('bwplCommon')) {
 
 <?php
 
-            } elseif (!class_exists(self::$plugin_premium_class) && time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
+                } elseif (!class_exists(self::$plugin_premium_class) && time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
 
 <div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
 
-<p><strong><?php _e('Thank you for using ' . self::$plugin_name . ' plugin', self::$plugin_text_domain); ?></strong><br />
+<p><strong><?= __('Thank you for using ' . self::$plugin_name . ' plugin', self::$plugin_text_domain); ?></strong><br />
 <?php
 
-                if (self::$plugin_trial == true) {
+                    if (self::$plugin_trial == true) {
 
-                    _e('Would you like to try even more features? Download your 7 day free trial now!', self::$plugin_text_domain); 
+                        _e('Would you like to try even more features? Download your 7 day free trial now!', self::$plugin_text_domain); 
 
-                } else {
+                    } else {
 
-                    _e('Upgrade to ' . self::$plugin_name . ' Premium to enable more options and features and contribute to the further development of this plugin.', self::$plugin_text_domain);
+                        _e('Upgrade to ' . self::$plugin_name . ' Premium to enable more options and features and contribute to the further development of this plugin.', self::$plugin_text_domain);
 
-                }
+                    }
 
 ?></p>
 
 <p><?php
 
-                if (self::$plugin_trial == true) {
+                    if (self::$plugin_trial == true) {
 
 ?>
 
@@ -340,7 +353,7 @@ if (!class_exists('bwplCommon')) {
 
 <?php
 
-                }
+                    }
 
 ?>
 <a href="<?= self::upgrade_link(); ?>" title="<?= __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Upgrade to ' . self::$plugin_name . ' Premium', self::$plugin_text_domain); ?></a></p>
@@ -356,6 +369,53 @@ if (!class_exists('bwplCommon')) {
         		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
     	    }
     	});
+    });
+</script>
+
+<?php
+
+                }
+
+            } elseif (time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version() && !get_option(self::$plugin_prefix . '_donated')) {
+
+?>
+
+<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
+<p><strong><?= __('Thank you for using ' . self::$plugin_name . ' plugin', self::$plugin_text_domain); ?></strong></p>
+<p><?= __('Can you spare some change for a poor web developer? You can help him survive the winter, feed his children and keep him off the streets. His eyes are dim. he cannot see. He\'s just a poor old man. His legs are grey. His ears are gnarled. His eyes and legs are old and bent. His ears are grizzled ...', self::$plugin_text_domain); ?></p>
+<p><a href="<?= self::upgrade_link(); ?>" title="<?= __('Donate to ' . self::$plugin_name, self::$plugin_text_domain); ?>" class="button-primary"><?= __('Donate to ' . self::$plugin_name, self::$plugin_text_domain); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= __('Aleady Donated!', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Aleady Donated!', self::$plugin_text_domain); ?></a></p>
+</div>
+
+<script type="text/javascript">
+    jQuery(document).on('click', '#<?= self::$plugin_prefix; ?>-already-paid', function() {
+        if (confirm(<?= json_encode(__('Have you really? Press "Cancel" for a coupon code 🙂', self::$plugin_text_domain)); ?>)) {
+            alert(<?= json_encode(__('Thank you!', self::$plugin_text_domain)); ?>);
+            jQuery('.<?= self::$plugin_prefix; ?>-notice').fadeTo(100, 0, function() {
+                jQuery('.<?= self::$plugin_prefix; ?>-notice').slideUp(100, function() {
+                    jQuery('.<?= self::$plugin_prefix; ?>-notice').remove()
+                });
+            });
+            jQuery.ajax({
+            	url: ajaxurl,
+            	data: {
+                	action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+            	    donated: 'true',
+        		    _ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+            	}
+        	});
+        } else {
+            alert(<?= json_encode(__('Use coupon code DONATE for 50% discount 🙂', self::$plugin_text_domain)); ?>);
+            window.location.assign('<?= self::upgrade_link(); ?>');
+        }
+    });
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+    	jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+	    });
     });
 </script>
 
