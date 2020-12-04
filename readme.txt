@@ -1,10 +1,11 @@
 === Block wp-login ===
 Contributors: domainsupport
-Donate link: https://webd.uk/product/block-wp-login-donation/
+Donate link: https://webd.uk/product/block-wp-login-contribution/
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 5.4
-Stable tag: 1.4.0
+Tested up to: 5.6
+Requires PHP: 5.6
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +28,7 @@ Easily prevent access to the default wp-login.php file:
 1) Install Block wp-login automatically or by uploading the ZIP file.
 2) Activate the plugin through the ‘Plugins’ menu in WordPress.
 3) Once activated, visit “Settings - Permalinks” in the admin menu.
-4) At the bottom of the page enter a new login address next to “Block wp-login”.
+4) At the bottom of the page enter a new login address next to “Block wp-login” or click to create a random address.
 5) Make sure you make a note of the new address you will need to use to sign in.
 6) Save the settings.
 
@@ -39,6 +40,9 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.4.1 =
+* Added random login generator.
 
 = 1.4.0 =
 * Premium functionality is now free!
@@ -129,5 +133,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-* Premium functionality is now free!
+= 1.4.1 =
+* Added random login generator.

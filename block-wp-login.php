@@ -1,8 +1,8 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.4.0
- * Plugin URI: https://webd.uk/block-wp-login/
+ * Version: 1.4.1
+ * Plugin URI: https://webd.uk/product/block-wp-login-contribution/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
  * Author URI: https://webd.uk
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.4.0';
+        public static $version = '1.4.1';
 
 		private $bwpl_new_slug = '';
 
@@ -157,6 +157,21 @@ jQuery('#bwpl_slug').change(function() {
 </script>
 
 <p>To change your Wordpress login address, enter your chosen slug above. Leave it blank to enable the default login address.</p>
+
+<p><a href="javascript:void(0)" class="randomlogin">Click here</a> to generate a random login address.</p>
+
+<script type="text/javascript">
+jQuery('.randomlogin').on('click',function() {
+    var result = '',
+        characters = 'abcdefghijklmnopqrstuvwxyz';
+    for (var i = 0; i < 8; i++) {
+        result += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    jQuery('#bwpl_slug').val(result);
+    alert(<?= json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + result + '/');
+    jQuery('#bwpl_slug').val(result);
+});
+</script>
 
 <p><strong><?php _e('Current Login URL', 'block-wp-login'); ?>:</strong> <?php
 
