@@ -5,7 +5,7 @@ Tags: security, secure, security plugin, wordpress security, login security, blo
 Requires at least: 3.5.0
 Tested up to: 5.6
 Requires PHP: 5.6
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.4.2 =
+* Added an option to send login URL reminders when saving Permalink settings
 
 = 1.4.1 =
 * Added random login generator.
@@ -133,5 +136,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.4.1 =
-* Added random login generator.
+= 1.4.2 =
+* Added an option to send login URL reminders when saving Permalink settings

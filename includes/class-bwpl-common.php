@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.2.1
+ * Version: 1.2.5
  */
 
 
@@ -59,7 +59,7 @@ if (!class_exists('bwplCommon')) {
 
         public static function control_upgrade_text() {
 
-            $upgrade_text = '<a href="' . self::upgrade_link() . '" title="' . sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) . '">' . sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) . '</a>';
+            $upgrade_text = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '">' . sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) . '</a>';
 
             if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
 
@@ -79,17 +79,25 @@ if (!class_exists('bwplCommon')) {
 
             $default_description = sprintf(wp_kses(__('If you have any requests for new features, please <a href="%s" title="Support Forum">let us know in the support forum</a>.', self::$plugin_text_domain), array('a' => array('href' => array(), 'title' => array()))), esc_url(self::support_url()));
 
-            $upgrade_text = self::control_upgrade_text() . '.';
+            if (self::$plugin_premium_class) {
 
-            if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
+                $upgrade_text = self::control_upgrade_text() . '.';
 
-                if (!class_exists(self::$plugin_premium_class)) {
+                if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
 
-                    $section_description = '<strong>' . __('For even more options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+                    if (!class_exists(self::$plugin_premium_class)) {
+
+                        $section_description = '<strong>' . __('For even more options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+
+                    } else {
+
+                        $section_description = '<strong>' . __('To keep using premium options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+
+                    }
 
                 } else {
 
-                    $section_description = '<strong>' . __('To keep using premium options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
+                    $section_description = $default_description;
 
                 }
 
@@ -105,7 +113,7 @@ if (!class_exists('bwplCommon')) {
                     wp_kses(
                         __(
                             '<strong>To reset this section of options to default settings</strong> without affecting other sections in the customizer, install <a href="%s" title="Reset Customizer">Reset Customizer</a>.',
-                            'options-for-twenty-twenty'
+                            self::$plugin_text_domain
                         ),
                         array('strong' => array(), 'a' => array('href' => array(), 'title' => array()))
                     ),
@@ -231,7 +239,7 @@ if (!class_exists('bwplCommon')) {
 
         public static function upgrade_link() {
 
-            return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-' . (self::$plugin_premium_class ? 'upgrade' : 'donation') . '/');
+            return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-' . (self::$plugin_premium_class ? 'upgrade' : 'contribution') . '/');
 
         }
 
@@ -245,27 +253,27 @@ if (!class_exists('bwplCommon')) {
 
             $settings_links = array();
 
-			$settings_links[] = '<a href="' . esc_url($settings_link) . '" title="' . __('Settings', self::$plugin_text_domain) . '">' . __('Settings', self::$plugin_text_domain) . '</a>';
+			$settings_links[] = '<a href="' . esc_url($settings_link) . '" title="' . addslashes(__('Settings', self::$plugin_text_domain)) . '">' . __('Settings', self::$plugin_text_domain) . '</a>';
 
             if (!get_option(self::$plugin_prefix . '_purchased')) {
 
                 if ($premium) {
 
-                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . sprintf(__('Buy %s Premium', self::$plugin_text_domain), self::$plugin_name) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Buy %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
 
                 } else {
 
-                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Donate', self::$plugin_text_domain)) . '</a>';
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes((self::$plugin_premium_class ? sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) : sprintf(__('Contribute to %s Premium', self::$plugin_text_domain), self::$plugin_name))) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Contribute', self::$plugin_text_domain)) . '</a>';
 
                 }
 
                 if ($premium) {
 
-                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . __('Activate Purchase', self::$plugin_text_domain) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', self::$plugin_text_domain) . '</a>';
+                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . addslashes(__('Activate Purchase', self::$plugin_text_domain)) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', self::$plugin_text_domain) . '</a>';
 
                 } elseif (self::$plugin_trial && !is_plugin_active(self::$plugin_text_domain . '-premium/' . self::$plugin_text_domain . '-premium.php')) {
 
-                    $settings_links[] = '<a href="' . self::premium_link() . '" title="' . sprintf(__('Trial %s Premium', self::$plugin_text_domain), self::$plugin_name) . ' for 7 days">' . __('Download Trial', self::$plugin_text_domain) . '</a>';
+                    $settings_links[] = '<a href="' . self::premium_link() . '" title="' . addslashes(sprintf(__('Trial %s Premium', self::$plugin_text_domain), self::$plugin_name)) . ' for 7 days">' . __('Download Trial', self::$plugin_text_domain) . '</a>';
 
                 }
 
@@ -310,7 +318,7 @@ if (!class_exists('bwplCommon')) {
 <p><strong><?= self::$plugin_name; ?></strong><br />
 <?= __('In order to use the premium features, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
 
-<p><a href="<?= self::premium_link(); ?>" title="<?= sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?>" class="button-primary"><?= sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
+<p><a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
@@ -355,14 +363,14 @@ if (!class_exists('bwplCommon')) {
 
 ?>
 
-<a href="<?= self::premium_link(); ?>" title="<?= sprintf(__('Try %s Premium', self::$plugin_text_domain), self::$plugin_name); ?>" class="button-primary"><?= sprintf(__('Trial %s Premium for 7 days', self::$plugin_text_domain), self::$plugin_name); ?></a>
+<a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Try %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Trial %s Premium for 7 days', self::$plugin_text_domain), self::$plugin_name); ?></a>
 
 <?php
 
                     }
 
 ?>
-<a href="<?= self::upgrade_link(); ?>" title="<?= sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?>" class="button-primary"><?= sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
+<a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
@@ -393,8 +401,8 @@ if (!class_exists('bwplCommon')) {
                 do_action(self::$plugin_prefix . '_admin_notice_donate');
 
 ?>
-<p><?= __('Can you spare some change for a poor web developer? You can help him survive the winter, feed his children and keep him off the streets. His eyes are dim. he cannot see. He\'s just a poor old man. His legs are grey. His ears are gnarled. His eyes and legs are old and bent. His ears are grizzled ...', self::$plugin_text_domain); ?></p>
-<p><a href="<?= self::upgrade_link(); ?>" title="<?= sprintf(__('Donate to %s', self::$plugin_text_domain), self::$plugin_name); ?>" class="button-primary"><?= sprintf(__('Donate to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= __('Aleady Donated!', self::$plugin_text_domain); ?>" class="button-primary"><?= __('Aleady Donated!', self::$plugin_text_domain); ?></a></p>
+<p><?= __('Funding plugins like this one with small financial contributions is essential to pay for the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
+<p><a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= addslashes(__('Aleady Contributed!', self::$plugin_text_domain)); ?>" class="button-primary"><?= __('Aleady Contributed!', self::$plugin_text_domain); ?></a></p>
 </div>
 
 <script type="text/javascript">

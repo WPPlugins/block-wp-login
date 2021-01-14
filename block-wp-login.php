@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.4.1
+ * Version: 1.4.2
  * Plugin URI: https://webd.uk/product/block-wp-login-contribution/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.4.1';
+        public static $version = '1.4.2';
 
 		private $bwpl_new_slug = '';
 
@@ -153,6 +153,7 @@ jQuery('#bwpl_slug').change(function() {
     if (jQuery(this).val().length !== 0) {
         alert(<?= json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + jQuery(this).val() + '/');
     }
+    jQuery('#bwpl_notify').prop('checked', true);
 });
 </script>
 
@@ -184,6 +185,8 @@ jQuery('.randomlogin').on('click',function() {
 				echo get_site_url(null, (get_option('bwpl_slug') . '/'));
 
 			} ?></p>
+
+<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> Notify administrators about the new login URL.</p>
 
 <?php
 
@@ -224,7 +227,11 @@ jQuery('.randomlogin').on('click',function() {
 
 		function bwpl_install($new_version = false) {
 
-			$this->bwpl_send_emails($new_version);
+            if ($new_version || (isset($_POST['bwpl_notify']) && $_POST['bwpl_notify'] === 'true')) {
+
+    			$this->bwpl_send_emails($new_version);
+
+            }
 
 			if (file_exists(bwplCommon::get_home_path() . 'wp-login.php')) {
 
