@@ -1,7 +1,13 @@
+/*
+ * Version: 1.0.1
+*/
+
+
+
 (function($) {
 
     $(document).ready(function() {
-        $('.customize-control-checkbox-multiple input[type="checkbox"]').on('change', function() {
+        $('.customize-control-webd-checkbox-multiple input[type="checkbox"]').on('change', function() {
             checkbox_values = jQuery(this).parents('.customize-control').find('input[type="checkbox"]:checked').map(
                 function() {
                     return this.value;

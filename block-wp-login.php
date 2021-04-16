@@ -1,8 +1,8 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.4.2
- * Plugin URI: https://webd.uk/product/block-wp-login-contribution/
+ * Version: 1.4.3
+ * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
  * Author URI: https://webd.uk
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.4.2';
+        public static $version = '1.4.3';
 
 		private $bwpl_new_slug = '';
 

@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.2.5
+ * Version: 1.2.8
  */
 
 
@@ -239,7 +239,16 @@ if (!class_exists('bwplCommon')) {
 
         public static function upgrade_link() {
 
-            return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-' . (self::$plugin_premium_class ? 'upgrade' : 'contribution') . '/');
+            if (self::$plugin_premium_class) {
+
+                return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-upgrade/');
+
+
+            } else {
+
+                return add_query_arg('plugin', urlencode(self::$plugin_name), 'https://webd.uk/product/support-us/');
+
+            }
 
         }
 
@@ -263,7 +272,7 @@ if (!class_exists('bwplCommon')) {
 
                 } else {
 
-                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes((self::$plugin_premium_class ? sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) : sprintf(__('Contribute to %s Premium', self::$plugin_text_domain), self::$plugin_name))) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Contribute', self::$plugin_text_domain)) . '</a>';
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes((self::$plugin_premium_class ? sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) : sprintf(__('Contribute to %s Premium', self::$plugin_text_domain), self::$plugin_name))) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Support Us', self::$plugin_text_domain)) . '</a>';
 
                 }
 
@@ -401,13 +410,13 @@ if (!class_exists('bwplCommon')) {
                 do_action(self::$plugin_prefix . '_admin_notice_donate');
 
 ?>
-<p><?= __('Funding plugins like this one with small financial contributions is essential to pay for the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
+<p><?= __('Funding plugins like this one with small financial contributions is essential to pay the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
 <p><a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= addslashes(__('Aleady Contributed!', self::$plugin_text_domain)); ?>" class="button-primary"><?= __('Aleady Contributed!', self::$plugin_text_domain); ?></a></p>
 </div>
 
 <script type="text/javascript">
     jQuery(document).on('click', '#<?= self::$plugin_prefix; ?>-already-paid', function() {
-        if (confirm(<?= json_encode(__('Have you really? Press "Cancel" for a coupon code 🙂', self::$plugin_text_domain)); ?>)) {
+        if (confirm(<?= json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', self::$plugin_text_domain)); ?>)) {
             alert(<?= json_encode(__('Thank you!', self::$plugin_text_domain)); ?>);
             jQuery('.<?= self::$plugin_prefix; ?>-notice').fadeTo(100, 0, function() {
                 jQuery('.<?= self::$plugin_prefix; ?>-notice').slideUp(100, function() {
@@ -423,7 +432,6 @@ if (!class_exists('bwplCommon')) {
             	}
         	});
         } else {
-            alert(<?= json_encode(__('Use coupon code DONATE for 50% discount 🙂', self::$plugin_text_domain)); ?>);
             window.location.assign('<?= self::upgrade_link(); ?>');
         }
     });
@@ -444,6 +452,112 @@ if (!class_exists('bwplCommon')) {
 
         }
 
+        public static function is_theme_being_used($themes) {
+
+            if (is_string($themes)) {
+
+                $themes = array($themes);
+
+            }
+
+            if (!is_array($themes)) {
+
+                return false;
+
+            }
+
+            global $pagenow;
+
+            // Make sure a different theme is not being live previewed ...
+            if (
+                in_array(get_template(), $themes, true) && 
+                !(
+                    is_admin() && 
+                    $pagenow === 'customize.php' &&
+                    isset($_GET['theme']) && 
+                    !in_array($_GET['theme'], $themes, true)
+                ) && !(
+                    !is_admin() && 
+                    $pagenow === 'index.php' &&
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid']) && 
+                    !in_array($_GET['customize_theme'], $themes, true)
+                )
+            ) {
+
+                return true;
+
+            }
+
+            // Is an allowed theme being live previewed ... ?
+            if (
+                !in_array(get_template(), $themes, true) && 
+                ((
+                    is_admin() && 
+                    $pagenow === 'customize.php' &&
+                    isset($_GET['theme']) && 
+                    in_array($_GET['theme'], $themes, true)
+                ) || (
+                    !is_admin() && 
+                    $pagenow === 'index.php' &&
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid']) && 
+                    in_array($_GET['customize_theme'], $themes, true)
+                ))
+            ) {
+
+                return true;
+
+            }
+
+            // Is this a child of an allowed theme ... ?
+            if (
+                    !is_admin() && 
+                    $pagenow === 'index.php' &&
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid'])
+                
+            ) {
+
+                $child = wp_get_theme(sanitize_file_name($_GET['customize_theme']));
+
+                if (isset($child->template) && in_array($child->template, $themes, true)) {
+
+                    return true;
+
+                }
+
+            }
+
+            // Is a child of an allowed theme being live previewed ... ?
+            if (
+                is_admin() && 
+                ($pagenow === 'customize.php' || $pagenow === 'admin-ajax.php') &&
+                isset($_GET['theme']) || (isset($_POST['customize_theme']) && isset($_POST['customize_changeset_uuid']))
+            ) {
+
+                if (isset($_GET['theme'])) {
+
+                    $child = wp_get_theme(sanitize_file_name($_GET['theme']));
+
+                } else {
+
+                    $child = wp_get_theme(sanitize_file_name($_POST['customize_theme']));
+
+                }
+
+                if (isset($child->template) && in_array($child->template, $themes, true)) {
+
+                    return true;
+
+                }
+
+            }
+
+            return false;
+
+        }
+
 	}
 
 }
@@ -456,7 +570,7 @@ if (!function_exists('webd_customize_register')) {
 
 		    class webd_Customize_Control_Checkbox_Multiple extends WP_Customize_Control {
 
-		        public $type = 'checkbox-multiple';
+		        public $type = 'webd-checkbox-multiple';
 
 		        public function render_content() {
 
