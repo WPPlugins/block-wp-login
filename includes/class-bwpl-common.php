@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.2.8
+ * Version: 1.3.1
  */
 
 
@@ -194,7 +194,7 @@ if (!class_exists('bwplCommon')) {
 
             if ($input) {
 
-                $input = explode(',', $input);
+                if (!is_array($input)) { $input = explode(',', $input); }
 
                 $choices = $setting->manager->get_control($setting->id)->choices;
 
@@ -210,7 +210,7 @@ if (!class_exists('bwplCommon')) {
 
             } else {
 
-                $input = array('empty');
+                $input = array();
 
             }
 
@@ -260,6 +260,12 @@ if (!class_exists('bwplCommon')) {
 
         public static function plugin_action_links($settings_link, $premium = false) {
 
+            if (!$premium) {
+
+                add_filter('plugin_row_meta', __CLASS__ . '::plugin_row_meta', 10, 4);
+
+            }
+
             $settings_links = array();
 
 			$settings_links[] = '<a href="' . esc_url($settings_link) . '" title="' . addslashes(__('Settings', self::$plugin_text_domain)) . '">' . __('Settings', self::$plugin_text_domain) . '</a>';
@@ -295,6 +301,19 @@ if (!class_exists('bwplCommon')) {
 			return $settings_links;
 
 		}
+
+        public static function plugin_row_meta($plugin_meta, $plugin_file, $plugin_data, $status) {
+
+            if ($plugin_file === self::$plugin_text_domain . '/' . self::$plugin_text_domain . '.php') {
+
+                $plugin_meta[] = '<a href="' . self::support_url() . '" title="' . __('Problems? We are here to help!', self::$plugin_text_domain) . '" style="color: orange; font-weight: bold;">' . __('Need help?', self::$plugin_text_domain) . '</a>';
+                $plugin_meta[] = '<a href="https://wordpress.org/support/plugin/' . self::$plugin_text_domain . '/reviews/?filter=5#new-post" title="' . addslashes(sprintf(__('If you like %s, please leave a review!', self::$plugin_text_domain), self::$plugin_name)) . '">' . __('Review plugin', self::$plugin_text_domain) . '</a>';
+
+            }
+
+            return $plugin_meta;
+
+        }
 
         public static function ajax_notice_handler() {
 
@@ -612,7 +631,7 @@ if (!function_exists('webd_customize_register')) {
 
 ?>
         </ul>
-        <input type="hidden" <?php $this->link(); ?> value="<?= esc_attr(implode(',', $multi_values)); ?>" />
+        <input type="hidden" id="_customize-input-<?= $this->id; ?>" <?php $this->link(); ?> value="<?= esc_attr(implode(',', $multi_values)); ?>" />
 <?php
 
 		            }
