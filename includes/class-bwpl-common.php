@@ -1,11 +1,9 @@
 <?php
 /*
- * Version: 1.4.8
+ * Version: 1.3.2
  */
 
-if (!defined('ABSPATH')) {
-    exit('This isn\'t the page you\'re looking for. Move along, move along.');
-}
+
 
 if (!class_exists('bwplCommon')) {
 
@@ -16,15 +14,10 @@ if (!class_exists('bwplCommon')) {
         public static $plugin_text_domain = 'block-wp-login';
         public static $plugin_premium_class = '';
         public static $plugin_trial = false;
-        public static $plugin_upgrade = false;
-        public static $plugin_premium_name = false;
-        public static $plugin_product_slug = false;
-        public static $plugin_premium_plugin = false;
-        public static $plugin_upgrade_products = array();
 
 		public static function plugin_version() {
 
-            return bwpl_class::VERSION;
+            return bwpl_class::$version;
 
         }
 
@@ -40,12 +33,6 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function plugin_premium_name() {
-
-            return self::$plugin_premium_name ? self::$plugin_premium_name : self::$plugin_name . ' Premium';
-
-        }
-
         public static function plugin_prefix() {
 
             return self::$plugin_prefix;
@@ -54,7 +41,7 @@ if (!class_exists('bwplCommon')) {
 
         public static function plugin_text_domain() {
 
-            return 'block-wp-login';
+            return self::$plugin_text_domain;
 
         }
 
@@ -64,134 +51,21 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function plugin_upgrade() {
-
-            return self::$plugin_upgrade;
-
-        }
-
-        public static function upgrade_product($product = false) {
-
-            if (
-                is_string($product) &&
-                '' !== $product &&
-                isset(self::$plugin_upgrade_products[$product]) &&
-                is_array(self::$plugin_upgrade_products[$product])
-            ) {
-
-                return array_merge(
-                    array(
-                        'name' => self::$plugin_name,
-                        'prefix' => self::$plugin_prefix,
-                        'text_domain' => self::$plugin_text_domain,
-                        'premium_class' => self::$plugin_premium_class,
-                        'trial' => self::$plugin_trial,
-                        'upgrade' => self::$plugin_upgrade,
-                        'premium_name' => self::plugin_premium_name(),
-                        'product_slug' => self::$plugin_product_slug ? self::$plugin_product_slug : self::$plugin_text_domain . '-upgrade',
-                        'premium_plugin' => self::$plugin_premium_plugin ? self::$plugin_premium_plugin : self::$plugin_text_domain . '-premium/' . self::$plugin_prefix . '-premium.php',
-                    ),
-                    self::$plugin_upgrade_products[$product]
-                );
-
-            }
-
-            return array(
-                'name' => self::$plugin_name,
-                'prefix' => self::$plugin_prefix,
-                'text_domain' => self::$plugin_text_domain,
-                'premium_class' => self::$plugin_premium_class,
-                'trial' => self::$plugin_trial,
-                'upgrade' => self::$plugin_upgrade,
-                'premium_name' => self::plugin_premium_name(),
-                'product_slug' => self::$plugin_product_slug ? self::$plugin_product_slug : self::$plugin_text_domain . '-upgrade',
-                'premium_plugin' => self::$plugin_premium_plugin ? self::$plugin_premium_plugin : self::$plugin_text_domain . '-premium/' . self::$plugin_prefix . '-premium.php',
-            );
-
-        }
-
-        public static function with_upgrade_product($product, $callback, $args = array()) {
-
-            if (!$product) {
-
-                return call_user_func_array($callback, $args);
-
-            }
-
-            $upgrade_product = self::upgrade_product($product);
-            $original = array(
-                'plugin_name' => self::$plugin_name,
-                'plugin_prefix' => self::$plugin_prefix,
-                'plugin_text_domain' => self::$plugin_text_domain,
-                'plugin_premium_class' => self::$plugin_premium_class,
-                'plugin_trial' => self::$plugin_trial,
-                'plugin_upgrade' => self::$plugin_upgrade,
-                'plugin_premium_name' => self::$plugin_premium_name,
-                'plugin_product_slug' => self::$plugin_product_slug,
-                'plugin_premium_plugin' => self::$plugin_premium_plugin,
-            );
-
-            self::$plugin_name = $upgrade_product['name'];
-            self::$plugin_prefix = $upgrade_product['prefix'];
-            self::$plugin_text_domain = $upgrade_product['text_domain'];
-            self::$plugin_premium_class = $upgrade_product['premium_class'];
-            self::$plugin_trial = $upgrade_product['trial'];
-            self::$plugin_upgrade = $upgrade_product['upgrade'];
-            self::$plugin_premium_name = $upgrade_product['premium_name'];
-            self::$plugin_product_slug = $upgrade_product['product_slug'];
-            self::$plugin_premium_plugin = $upgrade_product['premium_plugin'];
-
-            $result = call_user_func_array($callback, $args);
-
-            self::$plugin_name = $original['plugin_name'];
-            self::$plugin_prefix = $original['plugin_prefix'];
-            self::$plugin_text_domain = $original['plugin_text_domain'];
-            self::$plugin_premium_class = $original['plugin_premium_class'];
-            self::$plugin_trial = $original['plugin_trial'];
-            self::$plugin_upgrade = $original['plugin_upgrade'];
-            self::$plugin_premium_name = $original['plugin_premium_name'];
-            self::$plugin_product_slug = $original['plugin_product_slug'];
-            self::$plugin_premium_plugin = $original['plugin_premium_plugin'];
-
-            return $result;
-
-        }
-
         public static function support_url() {
 
             return 'https://wordpress.org/support/plugin/' . self::$plugin_text_domain . '/';
 
         }
 
-        public static function services_url() {
+        public static function control_upgrade_text() {
 
-            return add_query_arg(
-                array(
-                    'utm_campaign' => 'plugin-row-meta',
-                    'utm_term' => self::$plugin_text_domain,
-                ),
-                'https://webd.uk/services/'
-            );
-
-        }
-
-        public static function control_upgrade_text($product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'control_upgrade_text'));
-
-            }
-
-/* translators: name of the plugin */
-            $upgrade_text = '<a href="' . esc_url(self::upgrade_link()) . '" title="' . esc_attr(sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$plugin_name)) . '">' . sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$plugin_name) . '</a>';
+            $upgrade_text = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '">' . sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) . '</a>';
 
             if (!class_exists(self::$plugin_premium_class) || !get_option(self::$plugin_prefix . '_purchased')) {
 
                 if (!class_exists(self::$plugin_premium_class)) {
 
-/* translators: link to the premium upgrade */
-                    $upgrade_text .= sprintf(wp_kses(__(' or <a href="%s" title="Download Free Trial">trial it for 7 days</a>', 'block-wp-login'), array('a' => array('href' => array(), 'title' => array()))), esc_url(self::premium_link()));
+                    $upgrade_text .= sprintf(wp_kses(__(' or <a href="%s" title="Download Free Trial">trial it for 7 days</a>', self::$plugin_text_domain), array('a' => array('href' => array(), 'title' => array()))), esc_url(self::premium_link()));
 
                 }
 
@@ -201,16 +75,9 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function control_section_description($product = false) {
+        public static function control_section_description() {
 
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'control_section_description'));
-
-            }
-
-/* translators: link to the plugin's support forum */
-            $default_description = sprintf(wp_kses(__('If you have any requests for new features, please <a href="%s" title="Support Forum">let us know in the support forum</a>.', 'block-wp-login'), array('a' => array('href' => array(), 'title' => array()))), esc_url(self::support_url()));
+            $default_description = sprintf(wp_kses(__('If you have any requests for new features, please <a href="%s" title="Support Forum">let us know in the support forum</a>.', self::$plugin_text_domain), array('a' => array('href' => array(), 'title' => array()))), esc_url(self::support_url()));
 
             if (self::$plugin_premium_class) {
 
@@ -220,11 +87,11 @@ if (!class_exists('bwplCommon')) {
 
                     if (!class_exists(self::$plugin_premium_class)) {
 
-                        $section_description = '<strong>' . __('For even more options', 'block-wp-login') . '</strong>' . ' ' . $upgrade_text;
+                        $section_description = '<strong>' . __('For even more options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
 
                     } else {
 
-                        $section_description = '<strong>' . __('To keep using premium options', 'block-wp-login') . '</strong>' . ' ' . $upgrade_text;
+                        $section_description = '<strong>' . __('To keep using premium options', self::$plugin_text_domain) . '</strong>' . ' ' . $upgrade_text;
 
                     }
 
@@ -244,8 +111,10 @@ if (!class_exists('bwplCommon')) {
 
                 $section_description .= ' ' . sprintf(
                     wp_kses(
-/* translators: link to plugin install page */
-                        __('<strong>To reset this section of options to default settings</strong> without affecting other sections in the customizer, install <a href="%s" title="Reset Customizer">Reset Customizer</a>.','block-wp-login'),
+                        __(
+                            '<strong>To reset this section of options to default settings</strong> without affecting other sections in the customizer, install <a href="%s" title="Reset Customizer">Reset Customizer</a>.',
+                            self::$plugin_text_domain
+                        ),
                         array('strong' => array(), 'a' => array('href' => array(), 'title' => array()))
                     ),
                     esc_url(
@@ -266,15 +135,9 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function control_setting_upgrade_nag($product = false) {
+        public static function control_setting_upgrade_nag() {
 
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'control_setting_upgrade_nag'));
-
-            }
-
-            $upgrade_nag = self::control_upgrade_text() . __(' to use this option.', 'block-wp-login');
+            $upgrade_nag = self::control_upgrade_text() . __(' to use this option.', self::$plugin_text_domain);
 
             return $upgrade_nag;
 
@@ -363,42 +226,23 @@ if (!class_exists('bwplCommon')) {
             if ($mod && $value === '') {
 
                 $generated_css = sprintf('%s { %s: %s; }', $selector, $style, $prefix.$mod.$postfix);
-
-// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo wp_strip_all_tags($generated_css);
+                echo $generated_css;
 
             } elseif ($mod) {
 
                 $generated_css = sprintf('%s { %s:%s; }', $selector, $style, $prefix.$value.$postfix);
-
-// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo wp_strip_all_tags($generated_css);
+                echo $generated_css;
 
             }
 
         }
 
-        public static function upgrade_link($product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'upgrade_link'));
-
-            }
-
-            $upgrade_product = self::upgrade_product();
+        public static function upgrade_link() {
 
             if (self::$plugin_premium_class) {
 
-                if (isset($_SERVER['HTTP_HOST'])) {
+                return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'], 'https://webd.uk/product/' . self::$plugin_text_domain . '-upgrade/');
 
-                    return add_query_arg('url', (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . filter_var(wp_unslash($_SERVER['HTTP_HOST']), FILTER_SANITIZE_URL), 'https://webd.uk/product/' . $upgrade_product['product_slug'] . '/');
-
-                } else {
-
-                    return 'https://webd.uk/product/' . $upgrade_product['product_slug'] . '/';
-
-                }
 
             } else {
 
@@ -408,27 +252,13 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function premium_link($product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'premium_link'));
-
-            }
+        public static function premium_link() {
 
             return 'https://webd.uk/downloads/';
 
         }
 
-        public static function plugin_action_links($settings_link = false, $premium = false, $product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'plugin_action_links'), array($settings_link, $premium));
-
-            }
-
-            $upgrade_product = self::upgrade_product();
+        public static function plugin_action_links($settings_link, $premium = false) {
 
             if (!$premium) {
 
@@ -438,49 +268,33 @@ if (!class_exists('bwplCommon')) {
 
             $settings_links = array();
 
-            if ($settings_link) {
-
-                $settings_links[] = '<a href="' . esc_url($settings_link) . '" title="' . esc_attr(__('Settings', 'block-wp-login')) . '">' . __('Settings', 'block-wp-login') . '</a>';
-
-            }
+			$settings_links[] = '<a href="' . esc_url($settings_link) . '" title="' . addslashes(__('Settings', self::$plugin_text_domain)) . '">' . __('Settings', self::$plugin_text_domain) . '</a>';
 
             if (!get_option(self::$plugin_prefix . '_purchased')) {
 
                 if ($premium) {
 
-                    if (self::$plugin_upgrade) {
-
-/* translators: name of the plugin */
-                        $settings_links[] = '<a href="' . esc_url(self::upgrade_link()) . '" title="' . esc_attr(sprintf(__('Buy %s Premium', 'block-wp-login'), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', 'block-wp-login') . '</a>';
-
-                    } else {
-
-/* translators: name of the plugin */
-                        $settings_links[] = '<a href="' . esc_url(self::upgrade_link()) . '" title="' . esc_attr(sprintf(__('Buy %s', 'block-wp-login'), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', 'block-wp-login') . '</a>';
-
-                    }
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Buy %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
 
                 } else {
 
-/* translators: name of the plugin */
-                    $settings_links[] = '<a href="' . esc_url(self::upgrade_link()) . '" title="' . esc_attr((self::$plugin_premium_class ? sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$plugin_name) : sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_name))) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', 'block-wp-login') : __('Support Us', 'block-wp-login')) . '</a>';
+                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes((self::$plugin_premium_class ? sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name) : sprintf(__('Contribute to %s Premium', self::$plugin_text_domain), self::$plugin_name))) . '" style="color: orange; font-weight: bold;">' . (self::$plugin_premium_class ? __('Upgrade', self::$plugin_text_domain) : __('Support Us', self::$plugin_text_domain)) . '</a>';
 
                 }
 
                 if ($premium) {
 
-                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . esc_attr(__('Activate Purchase', 'block-wp-login')) . '" onclick="this.insertAdjacentHTML(\'beforeend\', &#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; alt=&#34;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', 'block-wp-login') . '</a>';
+                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . addslashes(__('Activate Purchase', self::$plugin_text_domain)) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', self::$plugin_text_domain) . '</a>';
 
-                } elseif (self::$plugin_trial && !is_plugin_active($upgrade_product['premium_plugin'])) {
+                } elseif (self::$plugin_trial && !is_plugin_active(self::$plugin_text_domain . '-premium/' . self::$plugin_text_domain . '-premium.php')) {
 
-/* translators: name of the plugin */
-                    $settings_links[] = '<a href="' . esc_url(self::premium_link()) . '" title="' . esc_attr(sprintf(__('Trial %s Premium', 'block-wp-login'), self::$plugin_name)) . ' for 7 days">' . __('Download Trial', 'block-wp-login') . '</a>';
+                    $settings_links[] = '<a href="' . self::premium_link() . '" title="' . addslashes(sprintf(__('Trial %s Premium', self::$plugin_text_domain), self::$plugin_name)) . ' for 7 days">' . __('Download Trial', self::$plugin_text_domain) . '</a>';
 
                 }
 
             } elseif ($premium) {
 
-                $settings_links[] = '<strong style="color: green; display: inline;">' . __('Purchase Confirmed', 'block-wp-login') . '</strong>';
+                $settings_links[] = '<strong style="color: green; display: inline;">' . __('Purchase Confirmed', self::$plugin_text_domain) . '</strong>';
 
             }
 
@@ -492,10 +306,8 @@ if (!class_exists('bwplCommon')) {
 
             if ($plugin_file === self::$plugin_text_domain . '/' . self::$plugin_text_domain . '.php') {
 
-                $plugin_meta[] = '<a href="' . esc_url(self::support_url()) . '" title="' . __('Problems? We are here to help!', 'block-wp-login') . '" style="color: orange; font-weight: bold;">' . __('Need help?', 'block-wp-login') . '</a>';
-                $plugin_meta[] = '<a href="' . esc_url(self::services_url()) . '" title="' . esc_attr(__('Other services from Web:D', 'block-wp-login')) . '">' . __('Web:D Services', 'block-wp-login') . '</a>';
-/* translators: name of the plugin */
-                $plugin_meta[] = '<a href="https://wordpress.org/support/plugin/' . 'block-wp-login' . '/reviews/#new-post" title="' . esc_attr(sprintf(__('If you like %s, please leave a review!', 'block-wp-login'), self::$plugin_name)) . '">' . __('Review plugin', 'block-wp-login') . '</a>';
+                $plugin_meta[] = '<a href="' . self::support_url() . '" title="' . __('Problems? We are here to help!', self::$plugin_text_domain) . '" style="color: orange; font-weight: bold;">' . __('Need help?', self::$plugin_text_domain) . '</a>';
+                $plugin_meta[] = '<a href="https://wordpress.org/support/plugin/' . self::$plugin_text_domain . '/reviews/?filter=5#new-post" title="' . addslashes(sprintf(__('If you like %s, please leave a review!', self::$plugin_text_domain), self::$plugin_name)) . '">' . __('Review plugin', self::$plugin_text_domain) . '</a>';
 
             }
 
@@ -503,28 +315,17 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function ajax_notice_handler($product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'ajax_notice_handler'));
-
-            }
+        public static function ajax_notice_handler() {
 
             check_ajax_referer(self::$plugin_prefix . '-ajax-nonce');
 
-            if (current_user_can('manage_options')) {
+            if (is_user_logged_in()) {
 
-                $user_id = get_current_user_id();
+                update_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', self::plugin_version());
 
-                update_user_meta($user_id, self::$plugin_prefix . '-notice-dismissed', self::plugin_version());
+                if (isset($_REQUEST['donated']) && $_REQUEST['donated'] == 'true') {
 
-                if (
-                    isset($_REQUEST['donated']) &&
-                    'true' === sanitize_text_field(wp_unslash($_REQUEST['donated']))
-                ) {
-
-                    update_option(self::$plugin_prefix . '_donated', true);
+    				update_option(self::$plugin_prefix . '_donated', true);
 
                 }
 
@@ -532,164 +333,84 @@ if (!class_exists('bwplCommon')) {
 
         }
 
-        public static function should_show_admin_notice() {
-
-            if (!current_user_can('manage_options')) {
-
-                return false;
-
-            }
-
-            global $pagenow;
-
-            $allowed_pages = array('index.php', 'plugins.php');
-
-            /**
-             * Filters the admin pages where plugin notices may be shown.
-             *
-             * The dynamic portion of the hook name is the plugin prefix.
-             *
-             * @param array $allowed_pages List of allowed admin page filenames.
-             */
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
-            $allowed_pages = apply_filters(self::$plugin_prefix . '_admin_notice_pages', $allowed_pages);
-
-            return is_array($allowed_pages) && in_array($pagenow, $allowed_pages, true);
-
-        }
-
-        public static function admin_notices($product = false) {
-
-            if ($product) {
-
-                return self::with_upgrade_product($product, array(__CLASS__, 'admin_notices'));
-
-            }
-
-            if (!self::should_show_admin_notice()) {
-
-                return;
-
-            }
+        public static function admin_notices() {
 
             if (self::$plugin_premium_class) {
 
-                if (
-                    get_option(self::$plugin_prefix . '_purchased') &&
-                    !class_exists(self::$plugin_premium_class) &&
-                    get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()
-                ) {
+                if (get_option(self::$plugin_prefix . '_purchased') && !class_exists(self::$plugin_premium_class) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
 
-<div class="notice notice-error is-dismissible <?php echo esc_html(self::$plugin_prefix); ?>-notice">
+<div class="notice notice-error is-dismissible <?= self::$plugin_prefix; ?>-notice">
 
-<p><strong><?php echo esc_html(self::$plugin_name); ?></strong><br />
-<?php esc_html_e('In order to use the premium features, you need to install the premium version of the plugin ...', 'block-wp-login'); ?></p>
+<p><strong><?= self::$plugin_name; ?></strong><br />
+<?= __('In order to use the premium features, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
 
-<p><a href="<?php
-/* translators: name of the premium plugin */
-echo esc_url(self::premium_link()); ?>" title="<?php echo esc_attr(sprintf(__('Download %s', 'block-wp-login'), self::plugin_premium_name())); ?>" class="button-primary"><?php printf(esc_html(__('Download %s', 'block-wp-login')), esc_html(self::plugin_premium_name())); ?></a></p>
+<p><a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
 <script type="text/javascript">
-    document.addEventListener('click', function(event) {
-        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
-            return;
-        }
-
-        const params = new URLSearchParams({
-            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-        });
-
-        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+	    jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+    	});
     });
 </script>
 
 <?php
 
-                } elseif (
-                    !class_exists(self::$plugin_premium_class) &&
-                    time() > (strtotime('+1 hour', filectime(__DIR__))) &&
-                    get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()
-                ) {
+                } elseif (!class_exists(self::$plugin_premium_class) && time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version()) {
 
 ?>
 
-<div class="notice notice-info is-dismissible <?php echo esc_attr(self::$plugin_prefix); ?>-notice">
+<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
 
-    <p style="font-size:15px;"><strong><?php
-/* translators: name of the plugin */
-printf(esc_html(__('Thank you for using %s plugin', 'block-wp-login')), esc_html(self::$plugin_name)); ?></strong></p>
+<p><strong><?= sprintf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong><br />
 <?php
 
                     if (self::$plugin_trial == true) {
 
-?>
-
-    <p><?php echo esc_html(__('Would you like to try even more features? Download your 7 day free trial now!', 'block-wp-login')); ?></p>
-<?php
+                        _e('Would you like to try even more features? Download your 7 day free trial now!', self::$plugin_text_domain); 
 
                     } else {
 
-?>
-
-    <p>
-        <?php
-/* translators: name of the plugin */
-                        echo esc_html(sprintf(__('Upgrade now to %s Premium to enable more options and features and contribute to the further development of this plugin.', 'block-wp-login'), self::$plugin_name)); ?>
-    </p>
-<?php
+                        echo sprintf(__('Upgrade now to %s Premium to enable more options and features and contribute to the further development of this plugin.', self::$plugin_text_domain), self::$plugin_name);
 
                     }
 
-?>
+?></p>
 
-    <p><?php
+<p><?php
 
                     if (self::$plugin_trial == true) {
 
 ?>
 
-        <a href="<?php echo esc_url(self::premium_link()); ?>" 
-           title="<?php
-/* translators: name of the plugin */
-echo esc_attr(sprintf(__('Try %s Premium', 'block-wp-login'), self::$plugin_name)); ?>" 
-           class="button-secondary">
-           <?php echo esc_html(__('Try premium plugin free for 7 days', 'block-wp-login')); ?>
-        </a>
+<a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Try %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Trial %s Premium for 7 days', self::$plugin_text_domain), self::$plugin_name); ?></a>
+
 <?php
 
                     }
 
 ?>
-
-        <a href="<?php echo esc_url(self::upgrade_link()); ?>" 
-           title="<?php
-/* translators: name of the plugin */
-echo esc_attr(sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$plugin_name)); ?>" 
-           class="button-primary">
-           <?php echo esc_html(__('Upgrade now to premium plugin', 'block-wp-login')); ?>
-        </a>
-
-    </p>
+<a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
 <script type="text/javascript">
-    document.addEventListener('click', function(event) {
-        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
-            return;
-        }
-
-        const params = new URLSearchParams({
-            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-        });
-
-        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+	    jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+    	});
     });
 </script>
 
@@ -697,76 +418,50 @@ echo esc_attr(sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$
 
                 }
 
-            } elseif (
-                time() > (strtotime('+1 hour', filectime(__DIR__))) &&
-                get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version() &&
-                !get_option(self::$plugin_prefix . '_donated')
-            ) {
+            } elseif (time() > (strtotime('+1 hour', filectime(__DIR__))) && get_user_meta(get_current_user_id(), self::$plugin_prefix . '-notice-dismissed', true) != self::plugin_version() && !get_option(self::$plugin_prefix . '_donated')) {
 
 ?>
 
-<div class="notice notice-info is-dismissible <?php echo esc_attr(self::$plugin_prefix); ?>-notice">
-
-    <p><strong><?php
-/* translators: name of the plugin */
-printf(esc_html(__('Thank you for using %s plugin', 'block-wp-login')), esc_html(self::$plugin_name)); ?></strong></p>
+<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
+<p><strong><?= sprintf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong></p>
 <?php
 
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
                 do_action(self::$plugin_prefix . '_admin_notice_donate');
 
 ?>
-
-    <p><?php esc_html_e('Funding plugins like this one with small financial contributions is essential to pay the developers to continue to do what they do. Please take a moment to give a small amount ...', 'block-wp-login'); ?></p>
-
-    <p><a href="<?php echo esc_url(self::upgrade_link()); ?>" title="<?php
-/* translators: name of the plugin */
-echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_name)); ?>" class="button-primary"><?php echo esc_html(__('Buy us a coffee ☕️', 'block-wp-login')); ?></a> <a href="#" id="<?php echo esc_attr(self::$plugin_prefix); ?>-already-paid" title="<?php echo esc_attr(__('Already Contributed!', 'block-wp-login')); ?>" class="button-secondary"><?php esc_html_e('Already Contributed!', 'block-wp-login'); ?></a></p>
-
+<p><?= __('Funding plugins like this one with small financial contributions is essential to pay the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
+<p><a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= addslashes(__('Aleady Contributed!', self::$plugin_text_domain)); ?>" class="button-primary"><?= __('Aleady Contributed!', self::$plugin_text_domain); ?></a></p>
 </div>
 
 <script type="text/javascript">
-    document.addEventListener('click', function(event) {
-        if (!event.target.closest('#<?php echo esc_attr(self::$plugin_prefix); ?>-already-paid')) {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (confirm(<?php echo wp_json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', 'block-wp-login')); ?>)) {
-            alert(<?php echo wp_json_encode(__('Thank you!', 'block-wp-login')); ?>);
-
-            document.querySelectorAll('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice').forEach(function(notice) {
-                notice.style.transition = 'opacity 100ms ease';
-                notice.style.opacity = '0';
-                window.setTimeout(function() {
-                    notice.remove();
-                }, 100);
+    jQuery(document).on('click', '#<?= self::$plugin_prefix; ?>-already-paid', function() {
+        if (confirm(<?= json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', self::$plugin_text_domain)); ?>)) {
+            alert(<?= json_encode(__('Thank you!', self::$plugin_text_domain)); ?>);
+            jQuery('.<?= self::$plugin_prefix; ?>-notice').fadeTo(100, 0, function() {
+                jQuery('.<?= self::$plugin_prefix; ?>-notice').slideUp(100, function() {
+                    jQuery('.<?= self::$plugin_prefix; ?>-notice').remove()
+                });
             });
-
-            const params = new URLSearchParams({
-                action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-                donated: 'true',
-                _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-            });
-
-            fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
+            jQuery.ajax({
+            	url: ajaxurl,
+            	data: {
+                	action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+            	    donated: 'true',
+        		    _ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+            	}
+        	});
         } else {
-            window.location.assign('<?php echo esc_url(self::upgrade_link()); ?>');
+            window.location.assign('<?= self::upgrade_link(); ?>');
         }
     });
-
-    document.addEventListener('click', function(event) {
-        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
-            return;
-        }
-
-        const params = new URLSearchParams({
-            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-        });
-
-        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
+    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+    	jQuery.ajax({
+    	    url: ajaxurl,
+    	    data: {
+        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+    	    }
+	    });
     });
 </script>
 
@@ -798,14 +493,14 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
                 !(
                     is_admin() && 
                     $pagenow === 'customize.php' &&
-                    isset($_GET['theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    !in_array($_GET['theme'], $themes, true) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    isset($_GET['theme']) && 
+                    !in_array($_GET['theme'], $themes, true)
                 ) && !(
                     !is_admin() && 
                     $pagenow === 'index.php' &&
-                    isset($_GET['customize_theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    isset($_GET['customize_changeset_uuid']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    !in_array($_GET['customize_theme'], $themes, true) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid']) && 
+                    !in_array($_GET['customize_theme'], $themes, true)
                 )
             ) {
 
@@ -819,14 +514,14 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
                 ((
                     is_admin() && 
                     $pagenow === 'customize.php' &&
-                    isset($_GET['theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    in_array($_GET['theme'], $themes, true) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    isset($_GET['theme']) && 
+                    in_array($_GET['theme'], $themes, true)
                 ) || (
                     !is_admin() && 
                     $pagenow === 'index.php' &&
-                    isset($_GET['customize_theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    isset($_GET['customize_changeset_uuid']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    in_array($_GET['customize_theme'], $themes, true) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid']) && 
+                    in_array($_GET['customize_theme'], $themes, true)
                 ))
             ) {
 
@@ -838,12 +533,12 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
             if (
                     !is_admin() && 
                     $pagenow === 'index.php' &&
-                    isset($_GET['customize_theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    isset($_GET['customize_changeset_uuid']) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    isset($_GET['customize_theme']) && 
+                    isset($_GET['customize_changeset_uuid'])
                 
             ) {
 
-                $child = wp_get_theme(sanitize_file_name(wp_unslash($_GET['customize_theme']))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                $child = wp_get_theme(sanitize_file_name($_GET['customize_theme']));
 
                 if (isset($child->template) && in_array($child->template, $themes, true)) {
 
@@ -857,22 +552,16 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
             if (
                 is_admin() && 
                 ($pagenow === 'customize.php' || $pagenow === 'admin-ajax.php') &&
-                (
-                    isset($_GET['theme']) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                    (
-                        isset($_POST['customize_theme']) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
-                        isset($_POST['customize_changeset_uuid']) // phpcs:ignore WordPress.Security.NonceVerification.Missing
-                    )
-                )
+                isset($_GET['theme']) || (isset($_POST['customize_theme']) && isset($_POST['customize_changeset_uuid']))
             ) {
 
-                if (isset($_GET['theme'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                if (isset($_GET['theme'])) {
 
-                    $child = wp_get_theme(sanitize_file_name(wp_unslash($_GET['theme']))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    $child = wp_get_theme(sanitize_file_name($_GET['theme']));
 
                 } else {
 
-                    $child = wp_get_theme(sanitize_file_name(wp_unslash($_POST['customize_theme']))); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                    $child = wp_get_theme(sanitize_file_name($_POST['customize_theme']));
 
                 }
 
@@ -894,12 +583,10 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
 
 if (!function_exists('webd_customize_register')) {
 
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
 	function webd_customize_register($wp_customize) {
 
 		if (!class_exists('webd_Customize_Control_Checkbox_Multiple')) {
 
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
 		    class webd_Customize_Control_Checkbox_Multiple extends WP_Customize_Control {
 
 		        public $type = 'webd-checkbox-multiple';
@@ -911,7 +598,7 @@ if (!function_exists('webd_customize_register')) {
 		                if ($this->label) {
 
 ?>
-<span class="customize-control-title"><?php echo esc_html($this->label); ?></span>
+<span class="customize-control-title"><?= esc_html($this->label); ?></span>
 <?php
 
 		                }
@@ -919,7 +606,7 @@ if (!function_exists('webd_customize_register')) {
 		                if ($this->description) {
 
 ?>
-<span class="description customize-control-description"><?php echo esc_html($this->description); ?></span>
+<span class="description customize-control-description"><?= $this->description; ?></span>
 <?php
 
 		                }
@@ -935,7 +622,7 @@ if (!function_exists('webd_customize_register')) {
 ?>
     <li>
         <label>
-            <input type="checkbox" value="<?php echo esc_attr($value); ?>" <?php checked(in_array($value, $multi_values)); ?> /><?php echo esc_html($label); ?>
+            <input type="checkbox" value="<?= esc_attr($value); ?>" <?php checked(in_array($value, $multi_values)); ?> /><?= esc_html($label); ?>
         </label>
     </li>
 <?php
@@ -944,7 +631,7 @@ if (!function_exists('webd_customize_register')) {
 
 ?>
         </ul>
-        <input type="hidden" id="_customize-input-<?php echo esc_attr($this->id); ?>" <?php $this->link(); ?> value="<?php echo esc_attr(implode(',', $multi_values)); ?>" />
+        <input type="hidden" id="_customize-input-<?= $this->id; ?>" <?php $this->link(); ?> value="<?= esc_attr(implode(',', $multi_values)); ?>" />
 <?php
 
 		            }
@@ -958,3 +645,5 @@ if (!function_exists('webd_customize_register')) {
 	}
 
 }
+	
+?>
