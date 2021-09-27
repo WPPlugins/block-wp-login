@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.4.5
+ * Version: 1.4.6
  * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.4.5';
+        public static $version = '1.4.6';
 
 		private $bwpl_new_slug = '';
 
@@ -145,13 +145,13 @@ if (!class_exists('bwpl_class')) {
 			}
 
 ?>
-<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?= get_option('bwpl_slug'); ?>" />
+<input id="bwpl_slug" name="bwpl_slug" type="text" class="regular-text code" value="<?php echo get_option('bwpl_slug'); ?>" />
 
 <script type="text/javascript">
 jQuery('#bwpl_slug').change(function() {
     jQuery(this).val(jQuery(this).val().toLowerCase().replace(/[^a-z0-9]+/g,''));
     if (jQuery(this).val().length !== 0) {
-        alert(<?= json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + jQuery(this).val() + '/');
+        alert(<?php echo json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + jQuery(this).val() + '/');
     }
     jQuery('#bwpl_notify').prop('checked', true);
 });
@@ -169,7 +169,7 @@ jQuery('.randomlogin').on('click',function() {
         result += characters.charAt(Math.floor(Math.random() * characters.length));
     }
     jQuery('#bwpl_slug').val(result);
-    alert(<?= json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + result + '/');
+    alert(<?php echo json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + result + '/');
     jQuery('#bwpl_slug').val(result);
 });
 </script>
@@ -193,7 +193,7 @@ jQuery('.randomlogin').on('click',function() {
             if (!class_exists('daf_class')) {
 
 ?>
-<p><strong><?= __('Please Note', 'block-wp-login'); ?>:</strong> <?php
+<p><strong><?php _e('Please Note', 'block-wp-login'); ?>:</strong> <?php
 
                 printf(
                     __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
@@ -249,39 +249,45 @@ jQuery('.randomlogin').on('click',function() {
 
 			if ((!file_exists(bwplCommon::get_home_path() . '.htaccess') && is_writable(bwplCommon::get_home_path())) || is_writable(bwplCommon::get_home_path() . '.htaccess')) {
 
-				$markerdata = explode("\n", implode('', file(bwplCommon::get_home_path() . '.htaccess')));
-				$found = false;
-				$newdata = '';
+                $markerdata = file(bwplCommon::get_home_path() . '.htaccess');
 
-				foreach ($markerdata as $line) {
+                if ($markerdata) {
 
-					if (!$found) {
+    				$markerdata = explode("\n", implode('', $markerdata));
+    				$found = false;
+    				$newdata = '';
 
-						$newdata .= "# BEGIN BlockWPLogin\n";
-						$newdata .= "<IfModule mod_rewrite.c>\n";
-						$newdata .= "RewriteEngine On\n";
+    				foreach ($markerdata as $line) {
 
-                        $newdata .= "RewriteCond %{QUERY_STRING} \"^action=postpass$\"
+    					if (!$found) {
+
+    						$newdata .= "# BEGIN BlockWPLogin\n";
+    						$newdata .= "<IfModule mod_rewrite.c>\n";
+    						$newdata .= "RewriteEngine On\n";
+
+                            $newdata .= "RewriteCond %{QUERY_STRING} \"^action=postpass$\"
 RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]
 ";
 
-						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "\" - [F]\n";
-						$newdata .= "RewriteRule \"^$this->bwpl_new_slug/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]\n";
-						$newdata .= "</IfModule>\n";
-						$newdata .= "# END BlockWPLogin\n\n";
-						$newdata .= "$line\n";
-						$found = true;
+    						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "\" - [F]\n";
+    						$newdata .= "RewriteRule \"^$this->bwpl_new_slug/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]\n";
+    						$newdata .= "</IfModule>\n";
+    						$newdata .= "# END BlockWPLogin\n\n";
+    						$newdata .= "$line\n";
+    						$found = true;
 
-					} else {
+    					} else {
 
-						$newdata .= "$line\n";
+    						$newdata .= "$line\n";
 
-					}
+    					}
+
+    				}
+
+				    $f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
+    				fwrite($f, $newdata);
 
 				}
-
-				$f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
-				fwrite($f, $newdata);
 
 			}
 
@@ -293,7 +299,7 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 			?>
 			<div class="notice notice-success">
-			<p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated.', 'block-wp-login'); ?> <a href="<?= admin_url('options-permalink.php'); ?>"><?php _e('Configure the plugin here', 'block-wp-login'); ?></a>.</p>
+			<p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated.', 'block-wp-login'); ?> <a href="<?php echo admin_url('options-permalink.php'); ?>"><?php _e('Configure the plugin here', 'block-wp-login'); ?></a>.</p>
 			</div>
 			<?php
 
@@ -303,12 +309,16 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 			if (is_writable(bwplCommon::get_home_path() . '.htaccess')) {
 
-				$markerdata = explode("\n", implode('', file(bwplCommon::get_home_path() . '.htaccess')));
-				$found = false;
-				$blank_line = false;
-				$newdata = '';
+                $markerdata = file(bwplCommon::get_home_path() . '.htaccess');
 
-				foreach ($markerdata as $line) {
+                if ($markerdata) {
+
+    				$markerdata = explode("\n", implode('', $markerdata));
+    				$found = false;
+    				$blank_line = false;
+    				$newdata = '';
+
+    				foreach ($markerdata as $line) {
 
 						if ($blank_line == true && $line == '') {
 
@@ -350,10 +360,12 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 						}
 
-				}
+    				}
 
-				$f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
-				fwrite($f, $newdata);
+    				$f = @fopen(bwplCommon::get_home_path() . '.htaccess', 'w');
+    				fwrite($f, $newdata);
+
+				}
 
 			}
 

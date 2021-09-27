@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.3.2
+ * Version: 1.3.3
  */
 
 
@@ -341,22 +341,22 @@ if (!class_exists('bwplCommon')) {
 
 ?>
 
-<div class="notice notice-error is-dismissible <?= self::$plugin_prefix; ?>-notice">
+<div class="notice notice-error is-dismissible <?php echo self::$plugin_prefix; ?>-notice">
 
-<p><strong><?= self::$plugin_name; ?></strong><br />
-<?= __('In order to use the premium features, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
+<p><strong><?php echo self::$plugin_name; ?></strong><br />
+<?php _e('In order to use the premium features, you need to install the premium version of the plugin ...', self::$plugin_text_domain); ?></p>
 
-<p><a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
+<p><a href="<?php echo self::premium_link(); ?>" title="<?php echo addslashes(sprintf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?php printf(__('Download %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+    jQuery(document).on('click', '.<?php echo self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
 	    jQuery.ajax({
     	    url: ajaxurl,
     	    data: {
-        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
-        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+        		action: 'dismiss_<?php echo self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?php echo wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
     	    }
     	});
     });
@@ -368,9 +368,9 @@ if (!class_exists('bwplCommon')) {
 
 ?>
 
-<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
+<div class="notice notice-info is-dismissible <?php echo self::$plugin_prefix; ?>-notice">
 
-<p><strong><?= sprintf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong><br />
+<p><strong><?php printf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong><br />
 <?php
 
                     if (self::$plugin_trial == true) {
@@ -391,24 +391,24 @@ if (!class_exists('bwplCommon')) {
 
 ?>
 
-<a href="<?= self::premium_link(); ?>" title="<?= addslashes(sprintf(__('Try %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Trial %s Premium for 7 days', self::$plugin_text_domain), self::$plugin_name); ?></a>
+<a href="<?php echo self::premium_link(); ?>" title="<?php echo addslashes(sprintf(__('Try %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?php printf(__('Trial %s Premium for 7 days', self::$plugin_text_domain), self::$plugin_name); ?></a>
 
 <?php
 
                     }
 
 ?>
-<a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
+<a href="<?php echo self::upgrade_link(); ?>" title="<?php echo addslashes(sprintf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?php printf(__('Upgrade now to %s Premium', self::$plugin_text_domain), self::$plugin_name); ?></a></p>
 
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+    jQuery(document).on('click', '.<?php echo self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
 	    jQuery.ajax({
     	    url: ajaxurl,
     	    data: {
-        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
-        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+        		action: 'dismiss_<?php echo self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?php echo wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
     	    }
     	});
     });
@@ -422,44 +422,44 @@ if (!class_exists('bwplCommon')) {
 
 ?>
 
-<div class="notice notice-info is-dismissible <?= self::$plugin_prefix; ?>-notice">
-<p><strong><?= sprintf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong></p>
+<div class="notice notice-info is-dismissible <?php echo self::$plugin_prefix; ?>-notice">
+<p><strong><?php printf(__('Thank you for using %s plugin', self::$plugin_text_domain), self::$plugin_name); ?></strong></p>
 <?php
 
                 do_action(self::$plugin_prefix . '_admin_notice_donate');
 
 ?>
-<p><?= __('Funding plugins like this one with small financial contributions is essential to pay the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
-<p><a href="<?= self::upgrade_link(); ?>" title="<?= addslashes(sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?= sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?= self::$plugin_prefix; ?>-already-paid" title="<?= addslashes(__('Aleady Contributed!', self::$plugin_text_domain)); ?>" class="button-primary"><?= __('Aleady Contributed!', self::$plugin_text_domain); ?></a></p>
+<p><?php _e('Funding plugins like this one with small financial contributions is essential to pay the developers to continue to do what they do. Please take a moment to give a small amount ...', self::$plugin_text_domain); ?></p>
+<p><a href="<?php echo self::upgrade_link(); ?>" title="<?php echo addslashes(sprintf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name)); ?>" class="button-primary"><?php printf(__('Contribute to %s', self::$plugin_text_domain), self::$plugin_name); ?></a> <a href="#" id="<?php echo self::$plugin_prefix; ?>-already-paid" title="<?php echo addslashes(__('Aleady Contributed!', self::$plugin_text_domain)); ?>" class="button-primary"><?php _e('Aleady Contributed!', self::$plugin_text_domain); ?></a></p>
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '#<?= self::$plugin_prefix; ?>-already-paid', function() {
-        if (confirm(<?= json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', self::$plugin_text_domain)); ?>)) {
-            alert(<?= json_encode(__('Thank you!', self::$plugin_text_domain)); ?>);
-            jQuery('.<?= self::$plugin_prefix; ?>-notice').fadeTo(100, 0, function() {
-                jQuery('.<?= self::$plugin_prefix; ?>-notice').slideUp(100, function() {
-                    jQuery('.<?= self::$plugin_prefix; ?>-notice').remove()
+    jQuery(document).on('click', '#<?php echo self::$plugin_prefix; ?>-already-paid', function() {
+        if (confirm(<?php echo json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', self::$plugin_text_domain)); ?>)) {
+            alert(<?php echo json_encode(__('Thank you!', self::$plugin_text_domain)); ?>);
+            jQuery('.<?php echo self::$plugin_prefix; ?>-notice').fadeTo(100, 0, function() {
+                jQuery('.<?php echo self::$plugin_prefix; ?>-notice').slideUp(100, function() {
+                    jQuery('.<?php echo self::$plugin_prefix; ?>-notice').remove()
                 });
             });
             jQuery.ajax({
             	url: ajaxurl,
             	data: {
-                	action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
+                	action: 'dismiss_<?php echo self::$plugin_prefix; ?>_notice_handler',
             	    donated: 'true',
-        		    _ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+        		    _ajax_nonce: '<?php echo wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
             	}
         	});
         } else {
-            window.location.assign('<?= self::upgrade_link(); ?>');
+            window.location.assign('<?php echo self::upgrade_link(); ?>');
         }
     });
-    jQuery(document).on('click', '.<?= self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
+    jQuery(document).on('click', '.<?php echo self::$plugin_prefix; ?>-notice .notice-dismiss', function() {
     	jQuery.ajax({
     	    url: ajaxurl,
     	    data: {
-        		action: 'dismiss_<?= self::$plugin_prefix; ?>_notice_handler',
-        		_ajax_nonce: '<?= wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
+        		action: 'dismiss_<?php echo self::$plugin_prefix; ?>_notice_handler',
+        		_ajax_nonce: '<?php echo wp_create_nonce(self::$plugin_prefix . '-ajax-nonce'); ?>'
     	    }
 	    });
     });
@@ -598,7 +598,7 @@ if (!function_exists('webd_customize_register')) {
 		                if ($this->label) {
 
 ?>
-<span class="customize-control-title"><?= esc_html($this->label); ?></span>
+<span class="customize-control-title"><?php echo esc_html($this->label); ?></span>
 <?php
 
 		                }
@@ -606,7 +606,7 @@ if (!function_exists('webd_customize_register')) {
 		                if ($this->description) {
 
 ?>
-<span class="description customize-control-description"><?= $this->description; ?></span>
+<span class="description customize-control-description"><?php echo $this->description; ?></span>
 <?php
 
 		                }
@@ -622,7 +622,7 @@ if (!function_exists('webd_customize_register')) {
 ?>
     <li>
         <label>
-            <input type="checkbox" value="<?= esc_attr($value); ?>" <?php checked(in_array($value, $multi_values)); ?> /><?= esc_html($label); ?>
+            <input type="checkbox" value="<?php echo esc_attr($value); ?>" <?php checked(in_array($value, $multi_values)); ?> /><?php echo esc_html($label); ?>
         </label>
     </li>
 <?php
@@ -631,7 +631,7 @@ if (!function_exists('webd_customize_register')) {
 
 ?>
         </ul>
-        <input type="hidden" id="_customize-input-<?= $this->id; ?>" <?php $this->link(); ?> value="<?= esc_attr(implode(',', $multi_values)); ?>" />
+        <input type="hidden" id="_customize-input-<?php echo $this->id; ?>" <?php $this->link(); ?> value="<?php echo esc_attr(implode(',', $multi_values)); ?>" />
 <?php
 
 		            }

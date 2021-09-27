@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, secure, security plugin, wordpress security, login security, block hackers
 Requires at least: 3.5.0
-Tested up to: 5.8
+Tested up to: 5.8.1
 Requires PHP: 5.6
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.4.6 =
+* Fixed bugs when .htaccess cannot be opened
+* Removed all PHP short tags
 
 = 1.4.5 =
 * Preparing for Wordpress v5.8
@@ -145,5 +149,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.4.5 =
-* Preparing for Wordpress v5.8
+= 1.4.6 =
+* Fixed bugs when .htaccess cannot be opened and removed all PHP short tags
