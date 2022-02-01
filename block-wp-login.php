@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.4.6
+ * Version: 1.4.7
  * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.4.6';
+        public static $version = '1.4.7';
 
 		private $bwpl_new_slug = '';
 
@@ -270,7 +270,7 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 ";
 
     						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "\" - [F]\n";
-    						$newdata .= "RewriteRule \"^$this->bwpl_new_slug/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]\n";
+    						$newdata .= "RewriteRule \"^$this->bwpl_new_slug\\/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [R=301,QSA,L]\n";
     						$newdata .= "</IfModule>\n";
     						$newdata .= "# END BlockWPLogin\n\n";
     						$newdata .= "$line\n";
