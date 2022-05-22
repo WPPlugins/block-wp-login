@@ -1,11 +1,11 @@
 === Block wp-login ===
 Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
-Tags: security, secure, security plugin, wordpress security, login security, block hackers
+Tags: security, secure, login security, block hackers, security plugin
 Requires at least: 3.5.0
-Tested up to: 5.9
+Tested up to: 6.0
 Requires PHP: 5.6
-Stable tag: 1.4.7
+Stable tag: 1.4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.4.8 =
+* Preparing for Wordpress v6.0
 
 = 1.4.7 =
 * Fixed a cookie related bug with Google Chrome preventing login
@@ -152,5 +155,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.4.7 =
-* Fixed a cookie related bug with Google Chrome preventing login
+= 1.4.8 =
+* Preparing for Wordpress v6.0

@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.3.3
+ * Version: 1.3.4
  */
 
 
@@ -307,7 +307,7 @@ if (!class_exists('bwplCommon')) {
             if ($plugin_file === self::$plugin_text_domain . '/' . self::$plugin_text_domain . '.php') {
 
                 $plugin_meta[] = '<a href="' . self::support_url() . '" title="' . __('Problems? We are here to help!', self::$plugin_text_domain) . '" style="color: orange; font-weight: bold;">' . __('Need help?', self::$plugin_text_domain) . '</a>';
-                $plugin_meta[] = '<a href="https://wordpress.org/support/plugin/' . self::$plugin_text_domain . '/reviews/?filter=5#new-post" title="' . addslashes(sprintf(__('If you like %s, please leave a review!', self::$plugin_text_domain), self::$plugin_name)) . '">' . __('Review plugin', self::$plugin_text_domain) . '</a>';
+                $plugin_meta[] = '<a href="https://wordpress.org/support/plugin/' . self::$plugin_text_domain . '/reviews/#new-post" title="' . addslashes(sprintf(__('If you like %s, please leave a review!', self::$plugin_text_domain), self::$plugin_name)) . '">' . __('Review plugin', self::$plugin_text_domain) . '</a>';
 
             }
 
