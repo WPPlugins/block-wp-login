@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.3.4
+ * Version: 1.3.5
  */
 
 
@@ -14,6 +14,7 @@ if (!class_exists('bwplCommon')) {
         public static $plugin_text_domain = 'block-wp-login';
         public static $plugin_premium_class = '';
         public static $plugin_trial = false;
+        public static $plugin_upgrade = false;
 
 		public static function plugin_version() {
 
@@ -48,6 +49,12 @@ if (!class_exists('bwplCommon')) {
         public static function plugin_trial() {
 
             return self::$plugin_trial;
+
+        }
+
+        public static function plugin_upgrade() {
+
+            return self::$plugin_upgrade;
 
         }
 
@@ -274,7 +281,15 @@ if (!class_exists('bwplCommon')) {
 
                 if ($premium) {
 
-                    $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Buy %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
+                    if (self::$plugin_upgrade) {
+
+                        $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Buy %s Premium', self::$plugin_text_domain), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
+
+                    } else {
+
+                        $settings_links[] = '<a href="' . self::upgrade_link() . '" title="' . addslashes(sprintf(__('Buy %s', self::$plugin_text_domain), self::$plugin_name)) . '" style="color: orange; font-weight: bold;">' . __('Buy Now', self::$plugin_text_domain) . '</a>';
+
+                    }
 
                 } else {
 
