@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.3.5
+ * Version: 1.3.6
  */
 
 
@@ -553,7 +553,7 @@ if (!class_exists('bwplCommon')) {
                 
             ) {
 
-                $child = wp_get_theme(sanitize_file_name($_GET['customize_theme']));
+                $child = wp_get_theme($_GET['customize_theme']);
 
                 if (isset($child->template) && in_array($child->template, $themes, true)) {
 
@@ -572,11 +572,11 @@ if (!class_exists('bwplCommon')) {
 
                 if (isset($_GET['theme'])) {
 
-                    $child = wp_get_theme(sanitize_file_name($_GET['theme']));
+                    $child = wp_get_theme($_GET['theme']);
 
                 } else {
 
-                    $child = wp_get_theme(sanitize_file_name($_POST['customize_theme']));
+                    $child = wp_get_theme($_POST['customize_theme']);
 
                 }
 
