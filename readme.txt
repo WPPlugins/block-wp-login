@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, secure, login security, block hackers, security plugin
 Requires at least: 3.5.0
-Tested up to: 6.1
+Tested up to: 6.2
 Requires PHP: 5.6
-Stable tag: 1.5
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,7 @@ This plugin does the following:
 
 - Locates wp-login.php in your WordPress installation and duplicates it
 - Locates .htaccess and inserts lines to block the default wp-login.php and creates a new secret address to use for legitimate login
+- Will email the site admin if an administrator signs in with an un-recognised IP address
 
 When installed your server will return “403 Forbidden“ when attempts are made to access the default wp-login.php file. This has two benefits; it prevents hackers from using brute force methods to hack your website and it reduces the load on the server when such brute force attacks are launched on your site as WordPress isn't run at all.
 
@@ -40,6 +41,10 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.5.1 =
+* Added an option to email the site admin if an administrator signs in with an un-recognised IP address
+* Added translation strings
 
 = 1.5 =
 * General housekeeping
@@ -161,5 +166,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.5 =
-* General housekeeping
+= 1.5.1 =
+* Added an option to email the site admin if an administrator signs in with an un-recognised IP address, added translation strings

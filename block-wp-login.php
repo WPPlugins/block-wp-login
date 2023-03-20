@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5
+ * Version: 1.5.1
  * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.5';
+        public static $version = '1.5.1';
 
 		private $bwpl_new_slug = '';
 
@@ -57,6 +57,8 @@ if (!class_exists('bwpl_class')) {
                 add_action('wp_ajax_dismiss_bwpl_notice_handler', 'bwplCommon::ajax_notice_handler');
 
             }
+
+	        add_action('wp_login', 'bwpl_class::wp_login', 10, 2);
 
 		}
 
@@ -121,6 +123,44 @@ if (!class_exists('bwpl_class')) {
 
                 }
 
+                if (
+                    isset($_POST['bwpl_unknown_admin']) &&
+                    $_POST['bwpl_unknown_admin'] &&
+                    isset($_POST['bwpl_known_ips']) &&
+                    $_POST['bwpl_known_ips']
+                ) {
+
+                    $known_ips = preg_split('/\r\n|[\r\n]/', $_POST['bwpl_known_ips']);
+
+                    foreach ($known_ips AS $key => $known_ip) {
+
+                        if (!(
+                            filter_var($known_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ||
+                            filter_var($known_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)
+                        )) {
+
+                            unset($known_ips[$key]);
+
+                        }
+
+                    }
+
+                    if ($known_ips) {
+
+                        update_option('bwpl_known_ips', implode(PHP_EOL, $known_ips));
+
+                    } else {
+
+                        delete_option('bwpl_known_ips');
+
+                    }
+
+                } else {
+
+                    delete_option('bwpl_known_ips');
+
+                }
+
 			}
 
 			add_settings_section('bwpl', __('Block wp-login', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
@@ -163,9 +203,9 @@ jQuery('#bwpl_slug').change(function() {
 });
 </script>
 
-<p>To change your Wordpress login address, enter your chosen slug above. Leave it blank to enable the default login address.</p>
+<p><?php _e('To change your Wordpress login address, enter your chosen slug above. Leave it blank to enable the default login address.', 'block-wp-login'); ?></p>
 
-<p><a href="javascript:void(0)" class="randomlogin">Click here</a> to generate a random login address.</p>
+<p><a href="javascript:void(0)" class="randomlogin"><?php _e('Click here', 'block-wp-login'); ?></a><?php _e(' to generate a random login address.', 'block-wp-login'); ?></p>
 
 <script type="text/javascript">
 jQuery('.randomlogin').on('click',function() {
@@ -192,8 +232,23 @@ jQuery('.randomlogin').on('click',function() {
 
 			} ?></p>
 
-<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> Notify administrators about the new login URL.</p>
+<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> <?php _e('Notify administrators about the new login URL.', 'block-wp-login'); ?></p>
 
+<?php
+
+            $known_ips = get_option('bwpl_known_ips');
+
+            if (!$known_ips) { $known_ips = false; }
+
+?>
+<p><input id="bwpl_unknown_admin" name="bwpl_unknown_admin" type="checkbox" value="true"<?php if ($known_ips) { echo ' checked'; } ?>> <?php _e('Notify site owner if an admin signs in with an unknown IP address (advanced)', 'block-wp-login'); ?></p>
+<p id="bwpl_known_ips_wrapper"<?php if (!$known_ips) { echo ' style="display: none;"'; } ?>><label for="bwpl_known_ips"><?php _e('Known IPs (one IP per line)', 'block-wp-login'); ?></label><br>
+<textarea name="bwpl_known_ips" id="bwpl_known_ips" class="large-text code" rows="5"><?php echo ($known_ips ? esc_html($known_ips) : esc_html(self::get_current_ip())); ?></textarea></p>
+<script type="text/javascript">
+    jQuery('#bwpl_unknown_admin').on('change',function() {
+        jQuery('#bwpl_known_ips_wrapper').toggle();
+    });
+</script>
 <?php
 
             if (!class_exists('daf_class')) {
@@ -561,6 +616,83 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
             }
 
 		}
+
+        public static function wp_login($user_login, $user) {
+
+            if (user_can($user->ID, 'manage_options')) {
+
+                $ip = self::get_current_ip();
+
+                if ($ip) {
+
+                    $known_ips = get_option('bwpl_known_ips');
+
+                    if ($known_ips) {
+
+                        $known_ips = preg_split('/\r\n|[\r\n]/', $known_ips);
+
+                        if (!in_array($ip, $known_ips, true)) {
+
+                			if (is_multisite()) {
+
+                				$blogname = get_network()->site_name;
+
+                			} else {
+
+                				$blogname = wp_specialchars_decode(get_option('blogname'), ENT_QUOTES);
+
+                			}
+
+            		    	$title = sprintf(__('[%s] Wordpress Login Alert', 'block-wp-login'), $blogname);
+
+                            $message = __('An administrator with an un-recognised IP address has signed in:', 'block-wp-login') . "\r\n\r\n";
+                            $message .= __('User: ', 'block-wp-login') . $user_login . "\r\n\r\n";
+                            $message .= __('IP: ', 'block-wp-login') . $ip . "\r\n\r\n";
+                			$message .= __('Contact us if you are having trouble with Wordpress https://webd.uk', 'block-wp-login') . "\r\n\r\n";
+                			$message .= __('If you like our plugin please leave a short review: https://wordpress.org/support/plugin/block-wp-login/reviews/#new-post', 'block-wp-login') . "\r\n\r\n";
+
+                			wp_mail(get_bloginfo('admin_email'), wp_specialchars_decode($title), $message);
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+        private static function get_current_ip() {
+
+            $ip = false;
+
+            if (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+
+                $ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
+
+            } elseif (isset($_SERVER['REMOTE_ADDR'])) {
+
+                $ip = $_SERVER['REMOTE_ADDR'];
+
+            }
+
+
+            if (
+                $ip && 
+                !(
+                    filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) || 
+                    filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)
+                )
+            ) {
+
+                $ip = false;
+
+            }
+
+            return $ip;
+
+        }
 
 	}
 
