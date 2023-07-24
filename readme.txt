@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, secure, login security, block hackers, security plugin
 Requires at least: 3.5.0
-Tested up to: 6.2
+Tested up to: 6.3
 Requires PHP: 5.6
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,9 @@ Although this plugin now detects when Wordpress has been upgraded and re-install
 This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.5.2 =
+* General housekeeping
 
 = 1.5.1 =
 * Added an option to email the site admin if an administrator signs in with an un-recognised IP address
@@ -166,5 +169,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.5.1 =
-* Added an option to email the site admin if an administrator signs in with an un-recognised IP address, added translation strings
+= 1.5.2 =
+* General housekeeping
