@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5.2
+ * Version: 1.5.3
  * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.5.2';
+        public static $version = '1.5.3';
 
 		private $bwpl_new_slug = '';
 
@@ -163,7 +163,7 @@ if (!class_exists('bwpl_class')) {
 
 			}
 
-			add_settings_section('bwpl', __('Block wp-login', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
+			add_settings_section('bwpl', _x('Block wp-login', 'UI Strings', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
 			add_settings_field('bwpl_slug', __('Login address', 'block-wp-login'), array($this, 'bwpl_settings_html'), 'permalink', 'bwpl', array('label_for' => 'bwpl_slug'));
 			register_setting('permalink', 'bwpl_slug', 'strval');
 
@@ -172,7 +172,7 @@ if (!class_exists('bwpl_class')) {
 		function bwpl_settings_title() {
 
 ?>
-<p><?php _e('Use the options below to completely block access to wp-login.php and create a new secret login address.', 'block-wp-login'); ?></p>
+<p><?php esc_html_e('Use the options below to completely block access to wp-login.php and create a new secret login address.', 'block-wp-login'); ?></p>
 <?php
 
 		}
@@ -203,9 +203,9 @@ jQuery('#bwpl_slug').change(function() {
 });
 </script>
 
-<p><?php _e('To change your Wordpress login address, enter your chosen slug above. Leave it blank to enable the default login address.', 'block-wp-login'); ?></p>
+<p><?php esc_html_e('To change your WordPress login address, enter your chosen slug above. Leave it blank to enable the default login address.', 'block-wp-login'); ?></p>
 
-<p><a href="javascript:void(0)" class="randomlogin"><?php _e('Click here', 'block-wp-login'); ?></a><?php _e(' to generate a random login address.', 'block-wp-login'); ?></p>
+<p><?php printf(esc_html__('%1$sClick here%2$s to generate a random login address.', 'block-wp-login'),'<a href="javascript:void(0)" class="randomlogin">','</a>'); ?></p>
 
 <script type="text/javascript">
 jQuery('.randomlogin').on('click',function() {
@@ -220,7 +220,7 @@ jQuery('.randomlogin').on('click',function() {
 });
 </script>
 
-<p><strong><?php _e('Current Login URL', 'block-wp-login'); ?>:</strong> <?php
+<p><strong><?php esc_html_e('Current Login URL: ', 'block-wp-login'); ?></strong><?php
 
 			if (get_option('bwpl_slug')) {
 
@@ -232,7 +232,7 @@ jQuery('.randomlogin').on('click',function() {
 
 			} ?></p>
 
-<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> <?php _e('Notify administrators about the new login URL.', 'block-wp-login'); ?></p>
+<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> <?php esc_html_e('Notify administrators about the new login URL.', 'block-wp-login'); ?></p>
 
 <?php
 
@@ -241,8 +241,8 @@ jQuery('.randomlogin').on('click',function() {
             if (!$known_ips) { $known_ips = false; }
 
 ?>
-<p><input id="bwpl_unknown_admin" name="bwpl_unknown_admin" type="checkbox" value="true"<?php if ($known_ips) { echo ' checked'; } ?>> <?php _e('Notify site owner if an admin signs in with an unknown IP address (advanced)', 'block-wp-login'); ?></p>
-<p id="bwpl_known_ips_wrapper"<?php if (!$known_ips) { echo ' style="display: none;"'; } ?>><label for="bwpl_known_ips"><?php _e('Known IPs (one IP per line)', 'block-wp-login'); ?></label><br>
+<p><input id="bwpl_unknown_admin" name="bwpl_unknown_admin" type="checkbox" value="true"<?php if ($known_ips) { echo ' checked'; } ?>> <?php esc_html_e('Notify site owner if an admin signs in with an unknown IP address (advanced)', 'block-wp-login'); ?></p>
+<p id="bwpl_known_ips_wrapper"<?php if (!$known_ips) { echo ' style="display: none;"'; } ?>><label for="bwpl_known_ips"><?php esc_html_e('Known IPs (one IP per line)', 'block-wp-login'); ?></label><br>
 <textarea name="bwpl_known_ips" id="bwpl_known_ips" class="large-text code" rows="5"><?php echo ($known_ips ? esc_html($known_ips) : esc_html(self::get_current_ip())); ?></textarea></p>
 <script type="text/javascript">
     jQuery('#bwpl_unknown_admin').on('change',function() {
@@ -254,7 +254,7 @@ jQuery('.randomlogin').on('click',function() {
             if (!class_exists('daf_class')) {
 
 ?>
-<p><strong><?php _e('Please Note', 'block-wp-login'); ?>:</strong> <?php
+<p><strong><?php esc_html_e('Please Note: ', 'block-wp-login'); ?></strong><?php
 
                 printf(
                     __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
@@ -360,7 +360,7 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 ?>
 <div class="notice notice-success">
-    <p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated.', 'block-wp-login'); ?> <a href="<?php echo admin_url('options-permalink.php'); ?>"><?php _e('Configure the plugin here', 'block-wp-login'); ?></a>.</p>
+    <p><?php printf(esc_html__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),'<strong>','</strong>'); ?><a href="<?php echo admin_url('options-permalink.php'); ?>"><?php esc_html_e('Configure the plugin here.', 'block-wp-login'); ?></a></p>
 </div>
 <?php
 
@@ -524,11 +524,11 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
             if ($new_version) {
 
-			    $message = __('A new version of Wordpress has been detected so we have reinstalled "Block wp-login" and here is a reminder of your login URL:', 'block-wp-login') . "\r\n\r\n";
+			    $message = __('A new version of WordPress has been detected so we have reinstalled "Block wp-login" and here is a reminder of your login URL:', 'block-wp-login') . "\r\n\r\n";
 
             } else {
 
-    			$message = __('Your Wordpress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
+    			$message = __('Your WordPress login URL has been changed:', 'block-wp-login') . "\r\n\r\n";
 
             }
 
@@ -543,7 +543,7 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 			}
 
 			$message .= __('Make sure you save this email and / or bookmark this address so you don\'t get locked out!', 'block-wp-login') . "\r\n\r\n";
-			$message .= __('Contact us if you are having trouble with Wordpress https://webd.uk', 'block-wp-login') . "\r\n\r\n";
+			$message .= __('Contact us if you are having trouble with WordPress https://webd.uk', 'block-wp-login') . "\r\n\r\n";
 			$message .= __('If you like our plugin please leave a short review: https://wordpress.org/support/plugin/block-wp-login/reviews/#new-post', 'block-wp-login') . "\r\n\r\n";
 
 			if (is_multisite()) {
@@ -558,11 +558,11 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
             if ($new_version) {
 
-		    	$title = sprintf(__('[%s] Wordpress Login Reminder', 'block-wp-login'), $blogname);
+		    	$title = sprintf(__('[%s] WordPress Login Reminder', 'block-wp-login'), $blogname);
 
             } else {
 
-		    	$title = sprintf(__('[%s] Wordpress Login Changed', 'block-wp-login'), $blogname);
+		    	$title = sprintf(__('[%s] WordPress Login Changed', 'block-wp-login'), $blogname);
 
             }
 
@@ -578,13 +578,52 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 ?>
 <div class="notice notice-error">
-    <p><strong><?php _e('Block wp-login', 'block-wp-login'); ?></strong> <?php _e('activated email could not be sent', 'block-wp-login'); ?>.</p>
+    <p><?php printf(esc_html__('%1$sBlock wp-login%2$s activated email could not be sent.', 'block-wp-login'),'<strong>','</strong>'); ?></p>
 </div>
 <?php
 
 		}
 
+        private static function _get_bwpl_lock() {
+
+        	global $wpdb;
+
+        	$value = 0;
+
+        	if (wp_using_ext_object_cache()) {
+
+        		$value = wp_cache_get('doing_bwpl', 'transient', true);
+
+        	} else {
+
+        		$row = $wpdb->get_row($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name = %s LIMIT 1", '_transient_doing_bwpl'));
+
+        		if ( is_object( $row ) ) {
+
+        			$value = $row->option_value;
+
+        		}
+
+        	}
+
+        	return $value;
+
+        }
+
 		function bwpl_new_wordpress_version() {
+
+            $gmt_time = microtime( true );
+            $doing_bwpl_transient = get_transient('doing_bwpl');
+
+    		if ($doing_bwpl_transient && ( $doing_bwpl_transient + 300 > $gmt_time)) {
+
+    			return;
+
+    		}
+
+    		$doing_bwpl = sprintf('%.22F', microtime(true));
+    		$doing_bwpl_transient = $doing_bwpl;
+    		set_transient('doing_bwpl', $doing_bwpl);
 
 			$bwpl_old_slug = get_option('bwpl_slug');
 			$this->bwpl_uninstall();
@@ -612,6 +651,18 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
         			}
 
                 }
+
+            }
+
+			if (self::_get_bwpl_lock() !== $doing_bwpl) {
+
+				return;
+
+			}
+
+            if (self::_get_bwpl_lock() === $doing_bwpl ) {
+
+            	delete_transient('doing_bwpl');
 
             }
 
@@ -643,12 +694,12 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
                 			}
 
-            		    	$title = sprintf(__('[%s] Wordpress Login Alert', 'block-wp-login'), $blogname);
+            		    	$title = sprintf(__('[%s] WordPress Login Alert', 'block-wp-login'), $blogname);
 
                             $message = __('An administrator with an un-recognised IP address has signed in:', 'block-wp-login') . "\r\n\r\n";
                             $message .= __('User: ', 'block-wp-login') . $user_login . "\r\n\r\n";
                             $message .= __('IP: ', 'block-wp-login') . $ip . "\r\n\r\n";
-                			$message .= __('Contact us if you are having trouble with Wordpress https://webd.uk', 'block-wp-login') . "\r\n\r\n";
+                			$message .= __('Contact us if you are having trouble with WordPress https://webd.uk', 'block-wp-login') . "\r\n\r\n";
                 			$message .= __('If you like our plugin please leave a short review: https://wordpress.org/support/plugin/block-wp-login/reviews/#new-post', 'block-wp-login') . "\r\n\r\n";
 
                 			wp_mail(get_bloginfo('admin_email'), wp_specialchars_decode($title), $message);

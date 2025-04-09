@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, secure, login security, block hackers, security plugin
 Requires at least: 3.5.0
-Tested up to: 6.3
+Tested up to: 6.8
 Requires PHP: 5.6
-Stable tag: 1.5.2
+Stable tag: 1.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,8 @@ This plugin does the following:
 
 When installed your server will return “403 Forbidden“ when attempts are made to access the default wp-login.php file. This has two benefits; it prevents hackers from using brute force methods to hack your website and it reduces the load on the server when such brute force attacks are launched on your site as WordPress isn't run at all.
 
+Please note, this plugin uses .htaccess so is only compatible with Apache web servers, it is not compatible with Nginx web servers.
+
 == Installation ==
 
 Easily prevent access to the default wp-login.php file:
@@ -33,14 +35,17 @@ Easily prevent access to the default wp-login.php file:
 5) Make sure you make a note of the new address you will need to use to sign in.
 6) Save the settings.
 
-Although this plugin now detects when Wordpress has been upgraded and re-installs itself, when upgrading Wordpress core, you should still make sure you deactivate this plugin first just in case there is an issue.
+Although this plugin now detects when WordPress has been upgraded and re-installs itself, when upgrading WordPress core, you should still make sure you deactivate this plugin first just in case there is an issue.
 
 == Frequently Asked Questions ==
 
 * What is /wp-login.php ?
-This is the login page for Wordpress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
+This is the login page for WordPress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.5.3 =
+* I18N issues resolved thanks to Alex Lion @alexclassroom and added a transient check to prevent a race condition when WordPress core is updated
 
 = 1.5.2 =
 * General housekeeping
@@ -56,7 +61,7 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 * Fixed bug that causes an error if the login_url hook is fired early
 
 = 1.4.8 =
-* Preparing for Wordpress v6.0
+* Preparing for WordPress v6.0
 
 = 1.4.7 =
 * Fixed a cookie related bug with Google Chrome preventing login
@@ -66,7 +71,7 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 * Removed all PHP short tags
 
 = 1.4.5 =
-* Preparing for Wordpress v5.8
+* Preparing for WordPress v5.8
 
 = 1.4.4 =
 * General housekeeping
@@ -90,13 +95,13 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 * Removed functionality now dealt with by Deny All Firewall
 
 = 1.3.7 =
-* Yet more fixes for compatibility with Wordpress 5.3
+* Yet more fixes for compatibility with WordPress 5.3
 
 = 1.3.6 =
-* Further fixes for compatibility with Wordpress 5.3
+* Further fixes for compatibility with WordPress 5.3
 
 = 1.3.5 =
-* Fixed a bug that blocked Admin Email Verification in Wordpress 5.3
+* Fixed a bug that blocked Admin Email Verification in WordPress 5.3
 
 = 1.3.4 =
 * Integrated plugin with new Deny All Firewall plugin
@@ -125,10 +130,10 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 * Bug fixes.
 
 = 1.2.1 =
-* Wordpress upgrade email re-worded
+* WordPress upgrade email re-worded
 
 = 1.2.0 =
-* Plugin now automatically detects when Wordpress has been upgraded and re-installs itself.
+* Plugin now automatically detects when WordPress has been upgraded and re-installs itself.
 * Bug fixed for when wp_mail() isn’t working
 
 = 1.1.7 =
@@ -169,5 +174,5 @@ This is the login page for Wordpress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.5.2 =
-* General housekeeping
+= 1.5.3 =
+* I18N issues resolved thanks to Alex Lion and added a transient check to prevent a race condition when WordPress core is updated
