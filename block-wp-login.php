@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5.3
+ * Version: 1.5.4
  * Plugin URI: https://webd.uk/support/
  * Description: This plugin completely blocks access to wp-login.php and creates a new secret login URL
  * Author: Webd Ltd
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        public static $version = '1.5.3';
+        public static $version = '1.5.4';
 
 		private $bwpl_new_slug = '';
 
@@ -584,85 +584,45 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 		}
 
-        private static function _get_bwpl_lock() {
-
-        	global $wpdb;
-
-        	$value = 0;
-
-        	if (wp_using_ext_object_cache()) {
-
-        		$value = wp_cache_get('doing_bwpl', 'transient', true);
-
-        	} else {
-
-        		$row = $wpdb->get_row($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name = %s LIMIT 1", '_transient_doing_bwpl'));
-
-        		if ( is_object( $row ) ) {
-
-        			$value = $row->option_value;
-
-        		}
-
-        	}
-
-        	return $value;
-
-        }
-
 		function bwpl_new_wordpress_version() {
 
-            $gmt_time = microtime( true );
-            $doing_bwpl_transient = get_transient('doing_bwpl');
+            if (self::acquire_lock()) {
 
-    		if ($doing_bwpl_transient && ( $doing_bwpl_transient + 300 > $gmt_time)) {
+                if (get_option('bwpl_wp_version') !== get_bloginfo('version')) {
 
-    			return;
+        			$bwpl_old_slug = get_option('bwpl_slug');
+        			$this->bwpl_uninstall();
+        			$this->bwpl_new_slug = $bwpl_old_slug;
+        			$this->bwpl_install(true);
+        			update_option('bwpl_slug', $bwpl_old_slug);
+                    $daf_options = get_option('daf_options');
 
-    		}
+                    if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
 
-    		$doing_bwpl = sprintf('%.22F', microtime(true));
-    		$doing_bwpl_transient = $doing_bwpl;
-    		set_transient('doing_bwpl', $doing_bwpl);
+                        global $daf;
 
-			$bwpl_old_slug = get_option('bwpl_slug');
-			$this->bwpl_uninstall();
-			$this->bwpl_new_slug = $bwpl_old_slug;
-			$this->bwpl_install(true);
-			update_option('bwpl_slug', $bwpl_old_slug);
-            $daf_options = get_option('daf_options');
+                        if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
 
-            if (isset($daf_options['enable_firewall']) && $daf_options['enable_firewall']) {
+                            $daf_htaccess = $daf->daf_create_htaccess();
 
-                global $daf;
+                            if ($daf_htaccess) {
 
-                if (method_exists($daf, 'daf_create_htaccess') && is_callable(array($daf, 'daf_create_htaccess')) && method_exists($daf, 'daf_remove_rules') && is_callable(array($daf, 'daf_remove_rules')) && method_exists($daf, 'daf_inject_rules') && is_callable(array($daf, 'daf_inject_rules'))) {
+                                if ($daf->daf_remove_rules()) {
 
-                    $daf_htaccess = $daf->daf_create_htaccess();
+                                    $daf->daf_inject_rules($daf_htaccess);
 
-                    if ($daf_htaccess) {
+                                }
 
-                        if ($daf->daf_remove_rules()) {
-
-                            $daf->daf_inject_rules($daf_htaccess);
+                            }
 
                         }
 
-        			}
+                    }
 
                 }
 
-            }
-
-			if (self::_get_bwpl_lock() !== $doing_bwpl) {
-
-				return;
-
-			}
-
-            if (self::_get_bwpl_lock() === $doing_bwpl ) {
-
-            	delete_transient('doing_bwpl');
+                usleep(500000);
+                self::release_lock();
 
             }
 
@@ -742,6 +702,22 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
             }
 
             return $ip;
+
+        }
+
+        private static function acquire_lock() {
+
+            global $wpdb;
+
+            return (bool) $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", 'bwpl_lock', 0));
+
+        }
+
+        private static function release_lock() {
+
+            global $wpdb;
+
+            return (bool) $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", 'bwpl_lock'));
 
         }
 

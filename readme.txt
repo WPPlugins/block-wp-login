@@ -5,7 +5,7 @@ Tags: security, secure, login security, block hackers, security plugin
 Requires at least: 3.5.0
 Tested up to: 6.8
 Requires PHP: 5.6
-Stable tag: 1.5.3
+Stable tag: 1.5.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,6 +43,9 @@ Although this plugin now detects when WordPress has been upgraded and re-install
 This is the login page for WordPress; hundreds or thousands of hits to this page is not normal and is almost certainly a brute force attempt to hack the admin password.
 
 == Changelog ==
+
+= 1.5.4 =
+* Updated race condition prevention when WordPress core version changes
 
 = 1.5.3 =
 * I18N issues resolved thanks to Alex Lion @alexclassroom and added a transient check to prevent a race condition when WordPress core is updated
@@ -174,5 +177,5 @@ This is the login page for WordPress; hundreds or thousands of hits to this page
 
 == Upgrade Notice ==
 
-= 1.5.3 =
-* I18N issues resolved thanks to Alex Lion and added a transient check to prevent a race condition when WordPress core is updated
+= 1.5.4 =
+* Updated race condition prevention when WordPress core version changes
