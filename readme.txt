@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, login security, hide login, custom login url, brute force
 Requires at least: 5.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.0
-Stable tag: 1.5.7
+Stable tag: 1.5.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,10 +39,10 @@ Before installing, confirm that the site runs on Apache and that WordPress can w
 
 1. Install Block wp-login from Plugins > Add New, or upload the plugin ZIP file.
 2. Activate the plugin.
-3. Go to Settings > Permalinks and find the Block wp-login section.
+3. Go to Settings > Block wp-login.
 4. Enter a memorable login slug using letters and numbers, or generate a random one.
 5. Select the administrator notification option if you want the new login URL sent by email.
-6. Save the Permalink settings.
+6. Save the settings.
 7. Copy and bookmark the displayed login URL.
 8. Keep your current administrator session open while you test the new URL in a private or incognito browser window.
 
@@ -76,9 +76,15 @@ First check the notification email sent when the URL was configured. If you have
 
 = How do I return to the standard WordPress login URL? =
 
-Go to Settings > Permalinks, clear the Login address field and save the settings, or deactivate the plugin normally. The plugin removes its rewrite rules and generated login file.
+Go to Settings > Block wp-login, clear the Private login address field and save the settings, or deactivate the plugin normally. The plugin removes its rewrite rules and generated login file.
 
 == Changelog ==
+
+= 1.5.8 =
+* Moved configuration to a dedicated settings page without triggering permalink refreshes.
+* Added activation and save checks for rewrite support and required filesystem permissions.
+* Added filesystem locking and persistent version state to prevent duplicate core-update reinstalls and reminder emails.
+* Improved settings guidance and Deny All Firewall integration.
 
 = 1.5.7 =
 * Added support for the forthcoming Deny All Firewall 2.0 rules-refresh action.
@@ -225,5 +231,5 @@ Go to Settings > Permalinks, clear the Login address field and save the settings
 
 == Upgrade Notice ==
 
-= 1.5.7 =
-* Improves reliability, including password resets, admin email verification and upcoming Deny All Firewall 2.0 support
+= 1.5.8 =
+* Adds a dedicated settings page and improves activation, filesystem and WordPress core-update reliability.

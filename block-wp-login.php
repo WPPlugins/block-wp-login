@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5.7
+ * Version: 1.5.8
  * Requires at least: 5.0
  * Requires PHP: 7.0
  * Plugin URI: https://webd.uk/support/
@@ -21,18 +21,20 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        const VERSION = '1.5.7';
+        const VERSION = '1.5.8';
 
 		private $bwpl_new_slug = '';
 
 		public function bwpl_load() {
 
-	        add_action('admin_init', array($this, 'bwpl_configure_slug'));
+	        add_action('admin_menu', array($this, 'bwpl_add_settings_page'));
+            add_action('admin_post_bwpl_save_settings', array($this, 'bwpl_configure_slug'));
+            register_activation_hook(__FILE__, array(__CLASS__, 'bwpl_activate'));
             register_deactivation_hook(__FILE__, array($this, 'bwpl_uninstall'));
 
             if (get_option('bwpl_slug')) {
 
-                if (get_option('bwpl_wp_version') !== get_bloginfo('version')) {
+                if (is_admin() && self::installed_wordpress_version() !== get_bloginfo('version')) {
 
                     add_action('admin_init', array($this, 'bwpl_new_wordpress_version'));
 
@@ -59,6 +61,7 @@ if (!class_exists('bwpl_class')) {
                 add_action('admin_notices', 'bwplCommon::admin_notices');
                 add_action('admin_notices', array($this, 'bwpl_daf_upgrade_notice'));
                 add_action('wp_ajax_dismiss_bwpl_notice_handler', 'bwplCommon::ajax_notice_handler');
+                add_filter('bwpl_admin_notice_pages', array($this, 'bwpl_admin_notice_pages'));
 
             }
 
@@ -68,15 +71,119 @@ if (!class_exists('bwpl_class')) {
 
 		function bwpl_add_plugin_action_links($links) {
 
-			$settings_links = bwplCommon::plugin_action_links(admin_url('options-permalink.php'));
+			$settings_links = bwplCommon::plugin_action_links(admin_url('options-general.php?page=block-wp-login'));
 
 			return array_merge($settings_links, $links);
 
 		}
 
+        public function bwpl_add_settings_page() {
+
+            add_options_page(
+                _x('Block wp-login', 'UI Strings', 'block-wp-login'),
+                _x('Block wp-login', 'UI Strings', 'block-wp-login'),
+                'manage_options',
+                'block-wp-login',
+                array($this, 'bwpl_settings_page')
+            );
+
+        }
+
+        public function bwpl_settings_page() {
+
+            if (!current_user_can('manage_options')) {
+
+                return;
+
+            }
+
+?>
+<div class="wrap">
+    <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+<?php if (isset($_GET['settings-updated']) && 'true' === sanitize_text_field(wp_unslash($_GET['settings-updated']))) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only status flag. ?>
+    <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Settings saved.', 'block-wp-login'); ?></p></div>
+<?php } ?>
+<?php if (isset($_GET['bwpl-error'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only error flag. ?>
+    <div class="notice notice-error"><?php
+        $error = sanitize_key(wp_unslash($_GET['bwpl-error'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only error flag.
+
+        if ('requirements' === $error) {
+
+            $requirements = self::bwpl_requirements_check();
+            echo is_wp_error($requirements) ? wp_kses_post(self::bwpl_requirements_message($requirements)) : '<p>' . esc_html__('The server requirements could not be confirmed. Please try again.', 'block-wp-login') . '</p>';
+
+        } elseif ('locked' === $error) {
+
+            echo '<p>' . esc_html__('The settings could not be saved because another Block wp-login update is in progress. Please try again.', 'block-wp-login') . '</p>';
+
+        }
+    ?></div>
+<?php } ?>
+    <?php $this->bwpl_settings_title(); ?>
+    <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+        <input type="hidden" name="action" value="bwpl_save_settings" />
+        <table class="form-table" role="presentation">
+            <tr>
+                <th scope="row"><label for="bwpl_slug"><?php esc_html_e('Private login address', 'block-wp-login'); ?></label></th>
+                <td><?php $this->bwpl_settings_html(); ?></td>
+            </tr>
+        </table>
+        <?php submit_button(); ?>
+    </form>
+<?php if (!class_exists('Deny_All_Firewall') && !class_exists('daf_class')) { ?>
+    <h2><?php esc_html_e('Protect more than your login page', 'block-wp-login'); ?></h2>
+    <p><?php
+        echo wp_kses(
+            sprintf(
+/* translators: link to the Deny All Firewall plugin installation search */
+                __('Block wp-login helps reduce unwanted login attempts. For broader protection against unwanted requests, take a look at %s.', 'block-wp-login'),
+                '<a href="' . esc_url(add_query_arg(array('s' => 'domainsupport%20deny%20all%20firewall', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))) . '">' . esc_html__('Deny All Firewall', 'block-wp-login') . '</a>'
+            ),
+            array('a' => array('href' => array()))
+        );
+    ?></p>
+    <p>
+        <a href="<?php echo esc_url(add_query_arg(array('s' => 'domainsupport%20deny%20all%20firewall', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))); ?>" title="<?php esc_attr_e('For broader protection against unwanted requests, take a look at Deny All Firewall.', 'block-wp-login'); ?>">
+            <img src="<?php echo esc_url(plugin_dir_url(__FILE__) . 'assets/deny-all-firewall-banner.jpg'); ?>" alt="<?php esc_attr_e('For broader protection against unwanted requests, take a look at Deny All Firewall.', 'block-wp-login'); ?>" title="<?php esc_attr_e('For broader protection against unwanted requests, take a look at Deny All Firewall.', 'block-wp-login'); ?>" style="width: 100%; max-width: 772px; height: auto;" />
+        </a>
+    </p>
+<?php } ?>
+</div>
+<?php
+
+        }
+
 		function bwpl_configure_slug() {
 
+            if (!current_user_can('manage_options')) {
+
+                wp_die(esc_html__('You are not allowed to manage these settings.', 'block-wp-login'));
+
+            }
+
+            check_admin_referer('bwpl_slug_change', 'bwpl_nonce');
+
+            $requirements = self::bwpl_requirements_check();
+
+            if (is_wp_error($requirements)) {
+
+                wp_safe_redirect(add_query_arg('bwpl-error', 'requirements', admin_url('options-general.php?page=block-wp-login')));
+                exit;
+
+            }
+
 			if (isset($_POST['bwpl_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['bwpl_nonce'])), 'bwpl_slug_change') && isset($_POST['bwpl_slug']) && current_user_can('manage_options')) {
+
+                $version_lock = self::acquire_version_lock();
+
+                if (!$version_lock) {
+
+                    wp_safe_redirect(add_query_arg('bwpl-error', 'locked', admin_url('options-general.php?page=block-wp-login')));
+                    exit;
+
+                }
+
+                try {
 
 				$this->bwpl_new_slug = trim(sanitize_key(wp_strip_all_tags(wp_unslash($_POST['bwpl_slug']))));
 
@@ -84,7 +191,7 @@ if (!class_exists('bwpl_class')) {
 
                     $notify = (isset($_POST['bwpl_notify']) && 'true' === $_POST['bwpl_notify']);
 					$this->bwpl_uninstall();
-					$this->bwpl_install(false, $notify);
+					$this->bwpl_install(false, $notify, $version_lock);
 
 				} else {
 
@@ -147,18 +254,105 @@ if (!class_exists('bwpl_class')) {
 
                 }
 
+                } finally {
+
+                    self::release_version_lock($version_lock);
+
+                }
+
 			}
 
-			add_settings_section('bwpl', _x('Block wp-login', 'UI Strings', 'block-wp-login'), array($this, 'bwpl_settings_title'), 'permalink');
-			add_settings_field('bwpl_slug', __('Login address', 'block-wp-login'), array($this, 'bwpl_settings_html'), 'permalink', 'bwpl', array('label_for' => 'bwpl_slug'));
-			register_setting('permalink', 'bwpl_slug', 'strval');
+
+            wp_safe_redirect(add_query_arg('settings-updated', 'true', admin_url('options-general.php?page=block-wp-login')));
+            exit;
 
 		}
+
+        public static function bwpl_activate() {
+
+            $requirements = self::bwpl_requirements_check();
+
+            if (is_wp_error($requirements)) {
+
+                wp_die(
+                    wp_kses_post(self::bwpl_requirements_message($requirements)),
+                    esc_html__('Block wp-login could not be activated', 'block-wp-login'),
+                    array('back_link' => true)
+                );
+
+            }
+
+        }
+
+        private static function bwpl_requirements_check() {
+
+            if (!function_exists('got_mod_rewrite')) {
+
+                require_once ABSPATH . 'wp-admin/includes/misc.php';
+
+            }
+
+            $server_software = isset($_SERVER['SERVER_SOFTWARE']) ? sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE'])) : '';
+            $supports_htaccess = got_mod_rewrite() || false !== stripos($server_software, 'litespeed');
+
+            /**
+             * Filters whether the web server supports Apache-style .htaccess rewrite rules.
+             *
+             * @param bool $supports_htaccess Whether compatible rewrite support was detected.
+             */
+            $supports_htaccess = (bool) apply_filters('bwpl_server_supports_htaccess', $supports_htaccess);
+            $errors = new WP_Error();
+
+            if (!$supports_htaccess) {
+
+                $errors->add('rewrite_support', __('An Apache-compatible web server with .htaccess and mod_rewrite support is required.', 'block-wp-login'));
+
+            }
+
+            $home_path = bwplCommon::get_home_path();
+            $htaccess_file = $home_path . '.htaccess';
+            $login_file = $home_path . 'wp-login.php';
+
+            if (!is_dir($home_path) || !wp_is_writable($home_path)) {
+
+                $errors->add('home_not_writable', __('The WordPress home directory must be writable so the private login file can be created.', 'block-wp-login'));
+
+            }
+
+            if (!is_file($login_file) || !is_readable($login_file)) {
+
+                $errors->add('login_not_readable', __('The standard WordPress wp-login.php file could not be found or read.', 'block-wp-login'));
+
+            }
+
+            if (file_exists($htaccess_file) && (!is_file($htaccess_file) || !wp_is_writable($htaccess_file))) {
+
+                $errors->add('htaccess_not_writable', __('The WordPress .htaccess file must be writable.', 'block-wp-login'));
+
+            }
+
+            return $errors->has_errors() ? $errors : true;
+
+        }
+
+        private static function bwpl_requirements_message($requirements) {
+
+            $message = '<p>' . esc_html__('Block wp-login cannot run on this website for the following reason(s):', 'block-wp-login') . '</p><ul>';
+
+            foreach ($requirements->get_error_messages() as $error_message) {
+
+                $message .= '<li>' . esc_html($error_message) . '</li>';
+
+            }
+
+            return $message . '</ul>';
+
+        }
 
 		function bwpl_settings_title() {
 
 ?>
-<p><?php esc_html_e('Use the options below to completely block access to wp-login.php and create a new secret login address.', 'block-wp-login'); ?></p>
+<p><?php esc_html_e('Choose a private login address to block direct access to wp-login.php and reduce unwanted login attempts.', 'block-wp-login'); ?></p>
 <?php
 
 		}
@@ -183,15 +377,15 @@ if (!class_exists('bwpl_class')) {
 jQuery('#bwpl_slug').change(function() {
     jQuery(this).val(jQuery(this).val().toLowerCase().replace(/[^a-z0-9]+/g,''));
     if (jQuery(this).val().length !== 0) {
-        alert(<?php echo wp_json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + jQuery(this).val() + '/');
+        alert(<?php echo wp_json_encode(__('Your new login address will be:', 'block-wp-login') . "\n\n" . get_site_url() . '/'); ?> + jQuery(this).val() + <?php echo wp_json_encode('/' . "\n\n" . __('Save your changes, then bookmark the new address so you can find it again.', 'block-wp-login')); ?>);
     }
     jQuery('#bwpl_notify').prop('checked', true);
 });
 </script>
 
-<p><?php esc_html_e('To change your WordPress login address, enter your chosen slug above. Leave it blank to enable the default login address.', 'block-wp-login'); ?></p>
+<p class="description"><?php esc_html_e('Enter the final part of the address using letters and numbers only. Leave this blank to use the standard wp-login.php address.', 'block-wp-login'); ?></p>
 
-<p><a href="javascript:void(0)" class="randomlogin"><?php echo esc_html(__('Click here', 'block-wp-login')); ?></a> <?php echo esc_html(__('to generate a random login address.', 'block-wp-login')); ?></p>
+<p><a href="javascript:void(0)" class="randomlogin"><?php esc_html_e('Generate a random login address', 'block-wp-login'); ?></a></p>
 
 <script type="text/javascript">
 jQuery('.randomlogin').on('click',function() {
@@ -201,12 +395,12 @@ jQuery('.randomlogin').on('click',function() {
         result += characters.charAt(Math.floor(Math.random() * characters.length));
     }
     jQuery('#bwpl_slug').val(result);
-    alert(<?php echo wp_json_encode(__('WARNING! DO NOT LOCK YOURSELF OUT! Your new login address will be', 'block-wp-login') . ' ' . get_site_url() . '/'); ?> + result + '/');
+    alert(<?php echo wp_json_encode(__('Your new login address will be:', 'block-wp-login') . "\n\n" . get_site_url() . '/'); ?> + result + <?php echo wp_json_encode('/' . "\n\n" . __('Save your changes, then bookmark the new address so you can find it again.', 'block-wp-login')); ?>);
     jQuery('#bwpl_notify').prop('checked', true);
 });
 </script>
 
-<p><strong><?php esc_html_e('Current Login URL: ', 'block-wp-login'); ?></strong><?php
+<p><strong><?php esc_html_e('Current login address: ', 'block-wp-login'); ?></strong><?php
 
 			if (get_option('bwpl_slug')) {
 
@@ -218,7 +412,7 @@ jQuery('.randomlogin').on('click',function() {
 
 			} ?></p>
 
-<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> <?php esc_html_e('Notify administrators about the new login URL.', 'block-wp-login'); ?></p>
+<p><input id="bwpl_notify" name="bwpl_notify" type="checkbox" value="true"> <?php esc_html_e('Email all administrators when the login address changes.', 'block-wp-login'); ?></p>
 
 <?php
 
@@ -227,31 +421,16 @@ jQuery('.randomlogin').on('click',function() {
             if (!$known_ips) { $known_ips = false; }
 
 ?>
-<p><input id="bwpl_unknown_admin" name="bwpl_unknown_admin" type="checkbox" value="true"<?php if ($known_ips) { echo ' checked'; } ?>> <?php esc_html_e('Notify site owner if an admin signs in with an unknown IP address (advanced)', 'block-wp-login'); ?></p>
-<p id="bwpl_known_ips_wrapper"<?php if (!$known_ips) { echo ' style="display: none;"'; } ?>><label for="bwpl_known_ips"><?php esc_html_e('Known IPs (one IP per line)', 'block-wp-login'); ?></label><br>
-<textarea name="bwpl_known_ips" id="bwpl_known_ips" class="large-text code" rows="5"><?php echo ($known_ips ? esc_html($known_ips) : esc_html(self::get_current_ip())); ?></textarea></p>
+<p><input id="bwpl_unknown_admin" name="bwpl_unknown_admin" type="checkbox" value="true"<?php if ($known_ips) { echo ' checked'; } ?>> <?php esc_html_e('Email the site owner when an administrator signs in from an unrecognised IP address.', 'block-wp-login'); ?></p>
+<p id="bwpl_known_ips_wrapper"<?php if (!$known_ips) { echo ' style="display: none;"'; } ?>><label for="bwpl_known_ips"><strong><?php esc_html_e('Recognised IP addresses', 'block-wp-login'); ?></strong></label><br>
+<textarea name="bwpl_known_ips" id="bwpl_known_ips" class="large-text code" rows="5"><?php echo ($known_ips ? esc_html($known_ips) : esc_html(self::get_current_ip())); ?></textarea><br>
+<span class="description"><?php esc_html_e('Enter one IP address per line. The site owner will not be notified when an administrator signs in from one of these addresses.', 'block-wp-login'); ?></span></p>
 <script type="text/javascript">
     jQuery('#bwpl_unknown_admin').on('change',function() {
         jQuery('#bwpl_known_ips_wrapper').toggle();
     });
 </script>
 <?php
-
-            if (!class_exists('daf_class')) {
-
-?>
-<p><strong><?php esc_html_e('Please Note: ', 'block-wp-login'); ?></strong><?php
-
-                echo wp_kses(sprintf(
-/* translators: link to plugin install page */
-                    __('To lock down your website to only serve legitimate content, please take a look at our new plugin "%s".', 'block-wp-login'),
-                    '<a href="' . esc_url(add_query_arg(array('s' => 'deny-all-firewall+genuine', 'tab' => 'search', 'type' => 'term'), self_admin_url('plugin-install.php'))) . '" title="' . esc_attr(__('Deny All Firewall', 'block-wp-login')) . '">' . __('Deny All Firewall', 'block-wp-login') . '</a>'
-                ), 'post');
-
-?></p>
-<?php
-
-            }
 
 		}
 
@@ -273,7 +452,7 @@ jQuery('.randomlogin').on('click',function() {
 
 		}
 
-		function bwpl_install($new_version = false, $notify = true) {
+		function bwpl_install($new_version = false, $notify = true, $version_lock = false) {
 
         	global $wp_filesystem;
 
@@ -389,7 +568,11 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
             }
 
-			update_option('bwpl_wp_version', get_bloginfo('version'));
+            if (!self::record_installed_wordpress_version(get_bloginfo('version'), $version_lock)) {
+
+                return false;
+
+            }
 
             if ($new_version || $notify) {
 
@@ -403,15 +586,40 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
 
 		function bwpl_setup_admin_notice() {
 
+            $screen = get_current_screen();
+
+            if ($screen && 'settings_page_block-wp-login' === $screen->id) {
+
+                return;
+
+            }
+
 ?>
 <div class="notice notice-success">
     <p><?php
 /* translators: <strong> HTML tags */
-echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),'<strong>','</strong>'), 'post'); ?><a href="<?php echo esc_url(admin_url('options-permalink.php')); ?>"><?php esc_html_e('Configure the plugin here.', 'block-wp-login'); ?></a></p>
+echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),'<strong>','</strong>'), 'post'); ?><a href="<?php echo esc_url(admin_url('options-general.php?page=block-wp-login')); ?>"><?php esc_html_e('Configure the plugin here.', 'block-wp-login'); ?></a></p>
 </div>
 <?php
 
 		}
+
+        /**
+         * Allow common plugin notices on this plugin's settings screen.
+         */
+        public function bwpl_admin_notice_pages($allowed_pages) {
+
+            $screen = get_current_screen();
+
+            if ($screen && 'settings_page_block-wp-login' === $screen->id) {
+
+                $allowed_pages[] = 'options-general.php';
+
+            }
+
+            return array_unique($allowed_pages);
+
+        }
 
 		function bwpl_uninstall() {
 
@@ -770,19 +978,39 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated email could not be sen
 
             }
 
-            if (self::acquire_lock()) {
+            $version_lock = self::acquire_version_lock();
+
+            if ($version_lock) {
 
                 try {
 
-                    if (get_option('bwpl_wp_version') !== get_bloginfo('version')) {
+                    $installed_version = self::read_locked_wordpress_version($version_lock);
+
+                    if (!$installed_version) {
+
+                        $installed_version = self::legacy_wordpress_version();
+
+                        if ($installed_version === get_bloginfo('version')) {
+
+                            self::record_installed_wordpress_version($installed_version, $version_lock);
+
+                        }
+
+                    }
+
+                    if ($installed_version !== get_bloginfo('version')) {
 
                         $bwpl_old_slug = get_option('bwpl_slug');
 
                         if ($this->bwpl_uninstall()) {
 
                             $this->bwpl_new_slug = $bwpl_old_slug;
-                            $this->bwpl_install(true);
-                            update_option('bwpl_slug', $bwpl_old_slug);
+                            if ($this->bwpl_install(true, true, $version_lock)) {
+
+                                update_option('bwpl_slug', $bwpl_old_slug);
+
+                            }
+
                             $this->bwpl_refresh_daf_rules();
 
                         }
@@ -791,8 +1019,7 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated email could not be sen
 
                 } finally {
 
-                    usleep(500000);
-                    self::release_lock();
+                    self::release_version_lock($version_lock);
 
                 }
 
@@ -898,7 +1125,7 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated email could not be sen
         public function bwpl_daf_upgrade_notice() {
 
             $screen = get_current_screen();
-            $notice_screens = array('plugins', 'update-core', 'options-permalink');
+            $notice_screens = array('plugins', 'update-core', 'settings_page_block-wp-login');
 
             if (
                 !$screen ||
@@ -1018,21 +1245,140 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated email could not be sen
 
         }
 
-        private static function acquire_lock() {
+        private static function installed_wordpress_version() {
 
-            global $wpdb;
+            $state_file = ABSPATH . '.block-wp-login-version';
 
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            return (bool) $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", 'bwpl_lock', 0));
+            if (is_readable($state_file) && wp_is_writable($state_file)) {
+
+                $version = file_get_contents($state_file);
+
+                return false === $version ? false : trim($version);
+
+            }
+
+            if (file_exists($state_file)) {
+
+                return self::legacy_wordpress_version();
+
+            }
+
+            if (wp_is_writable(ABSPATH)) {
+
+                return false;
+
+            }
+
+            return self::legacy_wordpress_version();
 
         }
 
-        private static function release_lock() {
+        private static function acquire_version_lock() {
+
+            // WP_Filesystem does not expose the stream handle required for an atomic flock().
+            $handle = @fopen(ABSPATH . '.block-wp-login-version', 'c+'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+
+            if (is_resource($handle)) {
+
+                if (flock($handle, LOCK_EX | LOCK_NB)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+
+                    return array('type' => 'file', 'handle' => $handle);
+
+                }
+
+                fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+                return false;
+
+            }
+
+            global $wpdb;
+
+            // Fall back to a database advisory lock when the state file cannot be opened.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            if ($wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", 'bwpl_lock', 0))) {
+
+                return array('type' => 'database');
+
+            }
+
+            return false;
+
+        }
+
+        private static function release_version_lock($version_lock) {
+
+            if ('file' === $version_lock['type']) {
+
+                flock($version_lock['handle'], LOCK_UN); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+                fclose($version_lock['handle']); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+                return;
+
+            }
 
             global $wpdb;
 
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            return (bool) $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", 'bwpl_lock'));
+            $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", 'bwpl_lock'));
+
+        }
+
+        private static function read_locked_wordpress_version($version_lock) {
+
+            if ('file' === $version_lock['type']) {
+
+                rewind($version_lock['handle']);
+                $version = stream_get_contents($version_lock['handle']);
+
+                return false === $version ? false : trim($version);
+
+            }
+
+            return self::legacy_wordpress_version();
+
+        }
+
+        private static function legacy_wordpress_version() {
+
+            global $wpdb;
+
+            // Read the row directly because a persistent object cache may hold a stale option value.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $version = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", 'bwpl_wp_version'));
+
+            return is_string($version) ? $version : false;
+
+        }
+
+        private static function record_installed_wordpress_version($version, $version_lock) {
+
+            if ($version_lock && 'file' === $version_lock['type']) {
+
+                rewind($version_lock['handle']);
+
+                if (
+                    ftruncate($version_lock['handle'], 0) &&
+                    strlen($version) === fwrite($version_lock['handle'], $version) && // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+                    fflush($version_lock['handle'])
+                ) {
+
+                    self::record_installed_wordpress_version($version, false);
+                    return true;
+
+                }
+
+                return false;
+
+            }
+
+            global $wpdb;
+
+            // Keep the fallback current without routing the write through a persistent object cache.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $result = $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'yes') ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)", 'bwpl_wp_version', $version));
+            wp_cache_delete('bwpl_wp_version', 'options');
+            wp_cache_delete('alloptions', 'options');
+
+            return false !== $result;
 
         }
 

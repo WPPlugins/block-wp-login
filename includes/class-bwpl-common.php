@@ -1,6 +1,6 @@
 <?php
 /*
- * Version: 1.4.7
+ * Version: 1.4.8
  */
 
 if (!defined('ABSPATH')) {
@@ -72,7 +72,12 @@ if (!class_exists('bwplCommon')) {
 
         public static function upgrade_product($product = false) {
 
-            if ($product && isset(self::$plugin_upgrade_products[$product]) && is_array(self::$plugin_upgrade_products[$product])) {
+            if (
+                is_string($product) &&
+                '' !== $product &&
+                isset(self::$plugin_upgrade_products[$product]) &&
+                is_array(self::$plugin_upgrade_products[$product])
+            ) {
 
                 return array_merge(
                     array(
@@ -464,7 +469,7 @@ if (!class_exists('bwplCommon')) {
 
                 if ($premium) {
 
-                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . esc_attr(__('Activate Purchase', 'block-wp-login')) . '" onclick="jQuery(this).append(&#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', 'block-wp-login') . '</a>';
+                    $settings_links[] = '<a href="' . wp_nonce_url('?activate-' . self::$plugin_prefix . '=true', self::$plugin_prefix . '_activate') . '" id="' . self::$plugin_prefix . '_activate_upgrade" title="' . esc_attr(__('Activate Purchase', 'block-wp-login')) . '" onclick="this.insertAdjacentHTML(\'beforeend\', &#39; <img src=&#34;/wp-admin/images/loading.gif&#34; style=&#34;float: none; width: auto; height: auto;&#34; alt=&#34;&#34; />&#39;); setTimeout(function(){document.getElementById(\'' . self::$plugin_prefix . '_activate_upgrade\').removeAttribute(\'href\');},1); return true;">' . __('Activate Purchase', 'block-wp-login') . '</a>';
 
                 } elseif (self::$plugin_trial && !is_plugin_active($upgrade_product['premium_plugin'])) {
 
@@ -589,14 +594,17 @@ echo esc_url(self::premium_link()); ?>" title="<?php echo esc_attr(sprintf(__('D
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss', function() {
-	    jQuery.ajax({
-    	    url: ajaxurl,
-    	    data: {
-        		action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-        		_ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-    	    }
-    	});
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
+            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
+        });
+
+        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
     });
 </script>
 
@@ -671,14 +679,17 @@ echo esc_attr(sprintf(__('Upgrade now to %s Premium', 'block-wp-login'), self::$
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss', function() {
-	    jQuery.ajax({
-    	    url: ajaxurl,
-    	    data: {
-        		action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-        		_ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-    	    }
-    	});
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
+            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
+        });
+
+        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
     });
 </script>
 
@@ -715,34 +726,47 @@ echo esc_attr(sprintf(__('Contribute to %s', 'block-wp-login'), self::$plugin_na
 </div>
 
 <script type="text/javascript">
-    jQuery(document).on('click', '#<?php echo esc_attr(self::$plugin_prefix); ?>-already-paid', function() {
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('#<?php echo esc_attr(self::$plugin_prefix); ?>-already-paid')) {
+            return;
+        }
+
+        event.preventDefault();
+
         if (confirm(<?php echo wp_json_encode(__('Have you really? Press "Cancel" if you forgot to 🙂', 'block-wp-login')); ?>)) {
             alert(<?php echo wp_json_encode(__('Thank you!', 'block-wp-login')); ?>);
-            jQuery('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice').fadeTo(100, 0, function() {
-                jQuery('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice').slideUp(100, function() {
-                    jQuery('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice').remove()
-                });
+
+            document.querySelectorAll('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice').forEach(function(notice) {
+                notice.style.transition = 'opacity 100ms ease';
+                notice.style.opacity = '0';
+                window.setTimeout(function() {
+                    notice.remove();
+                }, 100);
             });
-            jQuery.ajax({
-            	url: ajaxurl,
-            	data: {
-                	action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-            	    donated: 'true',
-        		    _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-            	}
-        	});
+
+            const params = new URLSearchParams({
+                action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
+                donated: 'true',
+                _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
+            });
+
+            fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
         } else {
             window.location.assign('<?php echo esc_url(self::upgrade_link()); ?>');
         }
     });
-    jQuery(document).on('click', '.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss', function() {
-    	jQuery.ajax({
-    	    url: ajaxurl,
-    	    data: {
-        		action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
-        		_ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
-    	    }
-	    });
+
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.<?php echo esc_attr(self::$plugin_prefix); ?>-notice .notice-dismiss')) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            action: 'dismiss_<?php echo esc_attr(self::$plugin_prefix); ?>_notice_handler',
+            _ajax_nonce: '<?php echo esc_attr(wp_create_nonce(self::$plugin_prefix . '-ajax-nonce')); ?>'
+        });
+
+        fetch(window.ajaxurl + '?' + params.toString(), {credentials: 'same-origin'});
     });
 </script>
 
