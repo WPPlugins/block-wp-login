@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5.8
+ * Version: 1.5.9
  * Requires at least: 5.0
  * Requires PHP: 7.0
  * Plugin URI: https://webd.uk/support/
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        const VERSION = '1.5.8';
+        const VERSION = '1.5.9';
 
 		private $bwpl_new_slug = '';
 
@@ -30,7 +30,7 @@ if (!class_exists('bwpl_class')) {
 	        add_action('admin_menu', array($this, 'bwpl_add_settings_page'));
             add_action('admin_post_bwpl_save_settings', array($this, 'bwpl_configure_slug'));
             register_activation_hook(__FILE__, array(__CLASS__, 'bwpl_activate'));
-            register_deactivation_hook(__FILE__, array($this, 'bwpl_uninstall'));
+            register_deactivation_hook(__FILE__, array($this, 'bwpl_deactivate'));
 
             if (get_option('bwpl_slug')) {
 
@@ -116,6 +116,10 @@ if (!class_exists('bwpl_class')) {
 
             echo '<p>' . esc_html__('The settings could not be saved because another Block wp-login update is in progress. Please try again.', 'block-wp-login') . '</p>';
 
+        } elseif ('filesystem' === $error) {
+
+            echo '<p>' . esc_html__('The settings could not be saved because the login file or .htaccess rules could not be updated. The previous login address has been restored where possible. Please check the filesystem permissions and try again.', 'block-wp-login') . '</p>';
+
         }
     ?></div>
 <?php } ?>
@@ -183,25 +187,54 @@ if (!class_exists('bwpl_class')) {
 
                 }
 
-                try {
+				$save_error = '';
+
+				try {
 
 				$this->bwpl_new_slug = trim(sanitize_key(wp_strip_all_tags(wp_unslash($_POST['bwpl_slug']))));
+				$previous_slug = get_option('bwpl_slug');
 
 				if ($this->bwpl_new_slug) {
 
-                    $notify = (isset($_POST['bwpl_notify']) && 'true' === $_POST['bwpl_notify']);
-					$this->bwpl_uninstall();
-					$this->bwpl_install(false, $notify, $version_lock);
+					$notify = (isset($_POST['bwpl_notify']) && 'true' === $_POST['bwpl_notify']);
+
+					if (!$this->bwpl_uninstall()) {
+
+						throw new RuntimeException('filesystem');
+
+					}
+
+					if (!$this->bwpl_install(false, $notify, $version_lock)) {
+
+						$failed_slug = $this->bwpl_new_slug;
+						update_option('bwpl_slug', $failed_slug);
+						$this->bwpl_uninstall();
+						update_option('bwpl_slug', $previous_slug);
+
+						if ($previous_slug) {
+
+							$this->bwpl_new_slug = $previous_slug;
+							$this->bwpl_install(false, false, $version_lock);
+
+						}
+
+						throw new RuntimeException('filesystem');
+
+					}
 
 				} else {
 
-                    if (isset($_POST['bwpl_notify']) && 'true' === $_POST['bwpl_notify']) {
+					if (!$this->bwpl_uninstall()) {
 
-            			$this->bwpl_send_emails(false);
+						throw new RuntimeException('filesystem');
 
-                    }
+					}
 
-					$this->bwpl_uninstall();
+					if (isset($_POST['bwpl_notify']) && 'true' === $_POST['bwpl_notify']) {
+
+						$this->bwpl_send_emails(false);
+
+					}
 
 				}
 
@@ -254,11 +287,22 @@ if (!class_exists('bwpl_class')) {
 
                 }
 
-                } finally {
+				} catch (RuntimeException $exception) {
+
+					$save_error = $exception->getMessage();
+
+				} finally {
 
                     self::release_version_lock($version_lock);
 
-                }
+				}
+
+				if ($save_error) {
+
+					wp_safe_redirect(add_query_arg('bwpl-error', $save_error, admin_url('options-general.php?page=block-wp-login')));
+					exit;
+
+				}
 
 			}
 
@@ -311,11 +355,11 @@ if (!class_exists('bwpl_class')) {
 
             $home_path = bwplCommon::get_home_path();
             $htaccess_file = $home_path . '.htaccess';
-            $login_file = $home_path . 'wp-login.php';
+            $login_file = ABSPATH . 'wp-login.php';
 
-            if (!is_dir($home_path) || !wp_is_writable($home_path)) {
+            if (!is_dir(ABSPATH) || !wp_is_writable(ABSPATH)) {
 
-                $errors->add('home_not_writable', __('The WordPress home directory must be writable so the private login file can be created.', 'block-wp-login'));
+                $errors->add('home_not_writable', __('The WordPress installation directory must be writable so the private login file can be created.', 'block-wp-login'));
 
             }
 
@@ -475,7 +519,9 @@ jQuery('.randomlogin').on('click',function() {
             }
 
             $home_path = bwplCommon::get_home_path();
-            $login_file = $home_path . 'wp-login.php';
+            $login_file = ABSPATH . 'wp-login.php';
+			$login_rewrite_path = $this->bwpl_rewrite_path('wp-login.php');
+			$private_rewrite_path = $this->bwpl_rewrite_path($this->bwpl_new_slug);
 
 			if ($wp_filesystem->exists($login_file)) {
 
@@ -489,9 +535,9 @@ jQuery('.randomlogin').on('click',function() {
 
 				$content_chunks = explode('wp-login.php', $content);
 				$content = implode($this->bwpl_new_slug . '-wp-login.php', $content_chunks);
-                $new_login_file = $home_path . $this->bwpl_new_slug . '-wp-login.php';
+				$new_login_file = ABSPATH . $this->bwpl_new_slug . '-wp-login.php';
 
-				if ((!$wp_filesystem->exists($new_login_file) && $wp_filesystem->is_writable($home_path)) || $wp_filesystem->is_writable($new_login_file)) {
+				if ((!$wp_filesystem->exists($new_login_file) && $wp_filesystem->is_writable(ABSPATH)) || $wp_filesystem->is_writable($new_login_file)) {
 
 					if (!$wp_filesystem->put_contents($new_login_file, $content, FS_CHMOD_FILE)) {
 
@@ -532,11 +578,11 @@ jQuery('.randomlogin').on('click',function() {
     						$newdata .= "RewriteEngine On\n";
 
                             $newdata .= "RewriteCond %{QUERY_STRING} \"^action=postpass$\"
-RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]
+RewriteRule \"^" . str_replace('.', '\.', $login_rewrite_path) . "$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [QSA,L]
 ";
 
-    						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relative'), 1)) . "\" - [F]\n";
-    						$newdata .= "RewriteRule \"^$this->bwpl_new_slug\\/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [R=301,QSA,L]\n";
+						$newdata .= "RewriteRule \"^" . str_replace('.', '\.', $login_rewrite_path) . "\" - [F]\n";
+						$newdata .= "RewriteRule \"^$private_rewrite_path\\/?$\" " . str_replace('.', '\.', site_url($this->bwpl_new_slug . '-wp-login.php', 'relative')) . " [R=301,QSA,L]\n";
     						$newdata .= "</IfModule>\n";
     						$newdata .= "# END BlockWPLogin\n\n";
     						$newdata .= "$line\n";
@@ -581,6 +627,39 @@ RewriteRule \"^" . str_replace('.', '\.', substr(site_url('wp-login.php', 'relat
             }
 
             return true;
+
+		}
+
+		/**
+		 * Return a request path relative to the directory whose .htaccess is managed.
+		 *
+		 * Apache removes the directory prefix before evaluating RewriteRule patterns
+		 * in a per-directory .htaccess file. WordPress's home URL identifies that
+		 * public directory, while the site URL identifies the WordPress directory.
+		 *
+		 * @param string $path Path relative to the WordPress directory.
+		 * @return string
+		 */
+		private function bwpl_rewrite_path($path) {
+
+			$home_url_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
+			$site_url_path = wp_parse_url(site_url('/'), PHP_URL_PATH);
+
+			$home_url_path = is_string($home_url_path) ? trailingslashit($home_url_path) : '/';
+			$site_url_path = is_string($site_url_path) ? trailingslashit($site_url_path) : '/';
+			$site_relative_path = '';
+
+			if (0 === strpos($site_url_path, $home_url_path)) {
+
+				$site_relative_path = substr($site_url_path, strlen($home_url_path));
+
+			} else {
+
+				$site_relative_path = ltrim($site_url_path, '/');
+
+			}
+
+			return ltrim($site_relative_path . ltrim($path, '/'), '/');
 
 		}
 
@@ -724,7 +803,7 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),
 			add_filter('lostpassword_url', array($this, 'bwpl_reset_logout_url'));
 
             $slug = get_option('bwpl_slug');
-            $login_file = $home_path . $slug . '-wp-login.php';
+            $login_file = ABSPATH . $slug . '-wp-login.php';
 
 			if ($slug && $wp_filesystem->exists($login_file)) {
 
@@ -741,6 +820,53 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),
             $this->bwpl_refresh_daf_rules();
 
             return true;
+
+		}
+
+		/**
+		 * Remove runtime files and version state when the plugin is deactivated.
+		 *
+		 * Version state is retained during ordinary settings changes and automatic
+		 * reinstalls, so it must be removed by the deactivation hook separately.
+		 *
+		 * @return bool Whether all filesystem cleanup completed successfully.
+		 */
+		function bwpl_deactivate() {
+
+			$cleanup_success = $this->bwpl_uninstall();
+			$state_file = ABSPATH . '.block-wp-login-version';
+
+			delete_option('bwpl_wp_version');
+
+			if (file_exists($state_file)) {
+
+				global $wp_filesystem;
+
+				if (!$wp_filesystem) {
+
+					require_once ABSPATH . 'wp-admin/includes/file.php';
+
+					if (!WP_Filesystem()) {
+
+						return false;
+
+					}
+
+				}
+
+				if (
+					!is_object($wp_filesystem) ||
+					!$wp_filesystem->is_writable($state_file) ||
+					!$wp_filesystem->delete($state_file)
+				) {
+
+					return false;
+
+				}
+
+			}
+
+			return $cleanup_success;
 
 		}
 

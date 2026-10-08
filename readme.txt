@@ -5,7 +5,7 @@ Tags: security, login security, hide login, custom login url, brute force
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.0
-Stable tag: 1.5.8
+Stable tag: 1.5.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,11 @@ First check the notification email sent when the URL was configured. If you have
 Go to Settings > Block wp-login, clear the Private login address field and save the settings, or deactivate the plugin normally. The plugin removes its rewrite rules and generated login file.
 
 == Changelog ==
+
+= 1.5.9 =
+* Fixed login file and Apache rewrite paths for WordPress installations in subdirectories.
+* Report filesystem update failures instead of displaying a successful settings message, and restore the previous login address where possible.
+* Remove the plugin's WordPress-version state file and legacy version option on deactivation.
 
 = 1.5.8 =
 * Moved configuration to a dedicated settings page without triggering permalink refreshes.
@@ -231,5 +236,5 @@ Go to Settings > Block wp-login, clear the Private login address field and save 
 
 == Upgrade Notice ==
 
-= 1.5.8 =
-* Adds a dedicated settings page and improves activation, filesystem and WordPress core-update reliability.
+= 1.5.9 =
+* Fixes subdirectory installations, improves filesystem failure recovery and removes version state on deactivation.
