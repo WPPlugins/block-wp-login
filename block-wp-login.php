@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Block wp-login
- * Version: 1.5.9
+ * Version: 1.6
  * Requires at least: 5.0
  * Requires PHP: 7.0
  * Plugin URI: https://webd.uk/support/
@@ -21,7 +21,7 @@ if (!class_exists('bwpl_class')) {
 
 	class bwpl_class {
 
-        const VERSION = '1.5.9';
+        const VERSION = '1.6';
 
 		private $bwpl_new_slug = '';
 
@@ -949,6 +949,28 @@ echo wp_kses(sprintf(__('%1$sBlock wp-login%2$s activated. ', 'block-wp-login'),
         }
 
         function bwpl_change_login_redirect($location, $status) {
+
+            if (
+                302 === $status &&
+                'POST' === ($_SERVER['REQUEST_METHOD'] ?? '') &&
+                (did_action('login_form_lostpassword') || did_action('login_form_retrievepassword')) &&
+                $this->bwpl_is_secret_login_request()
+            ) {
+
+                $private_path = site_url(get_option('bwpl_slug') . '-wp-login.php', 'relative');
+                $confirmation = 'wp-login.php?checkemail=confirm';
+
+                // The public post-password endpoint can also execute the private script.
+                if (
+                    $private_path === wp_parse_url(wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) &&
+                    in_array($location, array($confirmation, site_url($confirmation, 'relative'), site_url($confirmation, 'login')), true)
+                ) {
+
+                    return $private_path . '?checkemail=confirm';
+
+                }
+
+            }
 
             $path = wp_parse_url($location, PHP_URL_PATH);
             $query = wp_parse_url($location, PHP_URL_QUERY);

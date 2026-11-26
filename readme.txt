@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: security, login security, hide login, custom login url, brute force
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 1.5.9
+Stable tag: 1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,9 @@ First check the notification email sent when the URL was configured. If you have
 Go to Settings > Block wp-login, clear the Private login address field and save the settings, or deactivate the plugin normally. The plugin removes its rewrite rules and generated login file.
 
 == Changelog ==
+
+= 1.6 =
+* Fixed a lost-password confirmation redirect that could send users to the blocked default login URL.
 
 = 1.5.9 =
 * Fixed login file and Apache rewrite paths for WordPress installations in subdirectories.
@@ -236,5 +239,5 @@ Go to Settings > Block wp-login, clear the Private login address field and save 
 
 == Upgrade Notice ==
 
-= 1.5.9 =
-* Fixes subdirectory installations, improves filesystem failure recovery and removes version state on deactivation.
+= 1.6 =
+* Keeps the lost-password confirmation on the private login page.
